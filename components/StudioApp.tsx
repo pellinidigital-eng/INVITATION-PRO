@@ -13,6 +13,7 @@ import {
   FileImage,
   FileText,
   Link2,
+  Mail,
   MessageCircle,
   Palette,
   Play,
@@ -44,7 +45,7 @@ import {
 } from "@/lib/invitation-data";
 import { buildInviteCopy } from "@/lib/copy-engine";
 import { deleteInvitation, loadInvitations, saveInvitation, uniqueSlug } from "@/lib/storage";
-import { encodeInvitation, invitationShareMessage, publishedInviteCode, shareCodePattern, whatsappInviteLink } from "@/lib/share";
+import { emailInviteLink, encodeInvitation, invitationShareMessage, publishedInviteCode, shareCodePattern, whatsappInviteLink } from "@/lib/share";
 import { invitationStatus, normalizeInvitation } from "@/lib/invitation-utils";
 import { TemplateStage } from "@/components/TemplateStage";
 
@@ -64,6 +65,7 @@ export function StudioApp() {
   const [invitations, setInvitations] = useState<Invitation[]>([defaultInvitation]);
   const [active, setActive] = useState<Invitation>(defaultInvitation);
   const [showAllTemplates, setShowAllTemplates] = useState(false);
+  const [showPreview, setShowPreview] = useState(false);
   const [plan, setPlan] = useState<ProductPlan>("premium");
   const [qr, setQr] = useState("");
   const [origin, setOrigin] = useState("");
@@ -415,12 +417,17 @@ export function StudioApp() {
             <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#15151b] text-white"><SparkIcon /></div>
             <h1 className="text-base font-semibold">Invitation Creator PRO</h1>
           </div>
-          <div className="flex w-fit rounded-full border border-black/10 bg-white p-1">
-            {(["free", "premium"] as ProductPlan[]).map((item) => (
-              <button key={item} onClick={() => setPlan(item)} aria-pressed={plan === item} className={`min-h-10 rounded-full px-4 text-xs font-semibold ${plan === item ? "bg-black text-white" : "text-black/55"}`}>
-                {planFeatures[item].label}
-              </button>
-            ))}
+          <div className="flex flex-wrap items-center gap-2">
+            <a href={`/demo/${defaultInvitation.slug}`} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-2 rounded-full border border-black/10 bg-white px-4 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
+              <Eye size={16} aria-hidden="true" /> Vedi una demo
+            </a>
+            <div className="flex w-fit rounded-full border border-black/10 bg-white p-1">
+              {(["free", "premium"] as ProductPlan[]).map((item) => (
+                <button key={item} onClick={() => setPlan(item)} aria-pressed={plan === item} className={`min-h-10 rounded-full px-4 text-xs font-semibold ${plan === item ? "bg-black text-white" : "text-black/55"}`}>
+                  {planFeatures[item].label}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
       </header>
@@ -445,10 +452,17 @@ export function StudioApp() {
           <Panel title="Demo commerciali" icon={<Eye size={17} />}>
             <div className="space-y-2">
               {demoInvitations.map((demo) => (
-                <button key={demo.id} onClick={() => { setActive(demo); setNotice(`Demo caricata: ${demo.names}. Link e QR sono pronti per la preview.`); }} className="w-full rounded-2xl border border-black/10 bg-white p-3 text-left transition hover:-translate-y-0.5 hover:border-black/30">
+                <div key={demo.id} className="rounded-2xl border border-black/10 bg-white p-3">
                   <div className="text-sm font-semibold">{demo.names}</div>
-                  <div className="mt-1 text-xs capitalize text-black/52">{demo.eventType.replace("-", " ")} - {demo.place}</div>
-                </button>
+                  <div className="mt-1 text-xs capitalize text-black/60">{demo.eventType.replace("-", " ")} · {demo.place}</div>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    <a href={`/demo/${demo.slug}`} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center rounded-xl bg-black px-3 text-xs font-semibold text-white">Vedi demo</a>
+                    <button type="button" disabled={!hydrated} onClick={() => {
+                      setActive(demo);
+                      setNotice(`Esempio caricato nell’editor: ${demo.names}.`);
+                    }} className="min-h-11 rounded-xl border border-black/10 px-3 text-xs font-semibold disabled:opacity-60">Usa come base</button>
+                  </div>
+                </div>
               ))}
             </div>
           </Panel>
@@ -618,6 +632,14 @@ export function StudioApp() {
               );})}
             </div>
           </details>
+          <details onToggle={(event) => setShowPreview(event.currentTarget.open)} className="rounded-[26px] border border-black/10 bg-white p-4">
+            <summary className="cursor-pointer py-1 text-sm font-semibold">Anteprima compatta</summary>
+            {showPreview && (
+              <div className="mx-auto mt-4 max-w-[390px]">
+                <TemplateStage invitation={active} compact plan={plan} />
+              </div>
+            )}
+          </details>
           <div className="fixed inset-x-0 bottom-0 z-30 space-y-2 border-t border-black/10 bg-[#fbfaf7] px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:static sm:border-0 sm:p-0">
             <button type="button" disabled={!hydrated || busy === "save"} onClick={() => persist(true)} className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#15151b] px-6 text-sm font-semibold text-white disabled:opacity-60 sm:w-auto">
               <Play size={17} /> {busy === "save" ? "Generazione in corso…" : "Genera invito"}
@@ -680,7 +702,7 @@ export function StudioApp() {
       </section>
 
       <div aria-hidden="true" ref={(node) => { if (node) node.inert = true; }} id="export-stage" className="pointer-events-none absolute right-full top-0 w-[390px]">
-        <TemplateStage invitation={active} compact plan={plan} />
+        <TemplateStage invitation={active} compact plan={plan} capture />
       </div>
     </main>
   );
@@ -780,6 +802,9 @@ function PremiumQrCard({
           <Action onClick={onDownload} icon={<Download size={16} />} label={busy === "qr" ? "Preparo" : "Scarica QR"} />
           <a className="inline-flex items-center justify-center gap-2 rounded-2xl bg-black px-3 py-3 text-sm font-semibold text-white" href={whatsappShareUrl} target="_blank" rel="noreferrer">
             <MessageCircle size={16} /> WhatsApp
+          </a>
+          <a className="col-span-2 inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl border border-black/10 px-3 text-sm font-semibold" href={emailInviteLink(active, shareUrl)}>
+            <Mail size={16} aria-hidden="true" /> Invia via email
           </a>
         </div>
       </div>

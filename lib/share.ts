@@ -35,6 +35,12 @@ export function whatsappInviteLink(invitation: Invitation, url: string) {
   return `https://wa.me/?text=${encodeURIComponent(`${invitationShareMessage(invitation)}\n${url}`)}`;
 }
 
+export function emailInviteLink(invitation: Invitation, url: string) {
+  const subject = encodeURIComponent(invitationShareTitle(invitation));
+  const body = encodeURIComponent(`${invitationShareMessage(invitation)}\n${url}`);
+  return `mailto:?subject=${subject}&body=${body}`;
+}
+
 const shareKeys: (keyof Invitation)[] = [
   "eventType",
   "template",

@@ -12,6 +12,7 @@ import { getInvitationFont } from "@/lib/invitation-fonts";
 type Props = {
   invitation: Invitation;
   compact?: boolean;
+  capture?: boolean;
   showQr?: boolean;
   plan?: ProductPlan;
 };
@@ -27,7 +28,7 @@ const templateStyles = {
   executive: { align: "items-start text-left", frame: "max-w-4xl", radius: "rounded-[24px]", rule: true }
 } as const;
 
-export function TemplateStage({ invitation, compact = false, plan = "premium", showQr = false }: Props) {
+export function TemplateStage({ invitation, compact = false, capture = false, plan = "premium", showQr = false }: Props) {
   const reducedMotion = useReducedMotion();
   const palette = palettes[invitation.palette as keyof typeof palettes] ?? palettes.champagne;
   const copy = buildInviteCopy(invitation);
@@ -55,6 +56,7 @@ export function TemplateStage({ invitation, compact = false, plan = "premium", s
   const font = getInvitationFont(invitation.font);
   const headlineFont = { fontFamily: font.family, fontWeight: font.weight };
   const heroFontSize = nameFontSize(name, compact);
+  const Title = compact ? "h2" : "h1";
   const dark = palette.bg === "#101114";
   const surface = dark ? "rgba(16,17,20,.74)" : "rgba(255,255,255,.72)";
   const softSurface = dark ? "rgba(255,255,255,.08)" : "rgba(255,255,255,.68)";
@@ -70,7 +72,7 @@ export function TemplateStage({ invitation, compact = false, plan = "premium", s
 
   return (
     <section
-      id="invite-capture"
+      id={capture ? "invite-capture" : undefined}
       className={`relative overflow-hidden ${compact ? "min-h-[620px] rounded-[28px]" : "min-h-screen"}`}
       style={{ background: palette.bg, color: palette.ink }}
     >
@@ -104,12 +106,12 @@ export function TemplateStage({ invitation, compact = false, plan = "premium", s
               {copy.title}
             </p>
 
-            <h1
+            <Title
               className="mx-auto mt-4 max-w-[980px] whitespace-normal text-balance font-editorial font-medium leading-[.98] tracking-normal [hyphens:none] [overflow-wrap:break-word] [word-break:normal]"
               style={{ ...headlineFont, fontSize: heroFontSize }}
             >
               {name}
-            </h1>
+            </Title>
 
             <p className={`${compact ? "mt-5 text-sm leading-6" : "mt-6 text-base leading-8 sm:text-lg"} mx-auto max-w-2xl opacity-76`}>
               {copy.writingOpening ?? (invitation.description || copy.opening)}

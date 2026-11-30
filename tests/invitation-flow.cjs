@@ -1,0 +1,98 @@
+// Run against a started Next.js server with Playwright available on NODE_PATH.
+const assert = require("node:assert/strict");
+const { chromium } = require("playwright");
+
+const root = process.env.INVITATION_TEST_URL || "http://127.0.0.1:3301";
+const draftKey = "invitation-creator-pro:draft:v1";
+const invitesKey = "invitation-creator-pro:v1";
+
+async function main() {
+  const browser = await chromium.launch({
+    executablePath: process.env.INVITATION_CHROMIUM || undefined,
+    args: ["--no-sandbox"]
+  });
+  try {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
+    await context.route("**/*", (route) =>
+      new URL(route.request().url()).origin === root ? route.continue() : route.abort()
+    );
+    const studio = await context.newPage();
+    await studio.goto(root);
+    const names = studio.getByLabel("Nomi", { exact: true });
+    await studio.getByRole("button", { name: "Genera invito", exact: true }).waitFor();
+    await studio.waitForFunction(() => !Array.from(document.querySelectorAll("button")).find(
+      (button) => button.textContent.includes("Genera invito")
+    )?.disabled);
+    const draftNames = "Anna Maria & Gian Luca";
+    await names.clear();
+    await names.pressSequentially(draftNames);
+    assert.equal(await names.inputValue(), draftNames);
+    await studio.waitForFunction(
+      ([key, expected]) => JSON.parse(localStorage.getItem(key) || "null")?.names === expected,
+      [draftKey, draftNames]
+    );
+
+    await studio.getByText("Anteprima compatta", { exact: true }).click();
+    await studio.getByRole("heading", { name: draftNames, exact: true }).waitFor();
+    assert.equal(await studio.locator("#invite-capture").count(), 1);
+    assert.equal(await studio.getByRole("heading", { level: 1 }).count(), 1);
+    assert.equal(await studio.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
+    console.log("PASS: spaced names and compact mobile preview");
+
+    const [demo] = await Promise.all([
+      studio.waitForEvent("popup"),
+      studio.getByRole("link", { name: "Vedi una demo", exact: true }).click()
+    ]);
+    const opener = demo.getByRole("button", { name: /Apri l.invito/i });
+    await opener.click();
+    await demo.getByRole("heading", { name: "Mario & Giulia", exact: true }).waitFor();
+    assert.equal(await demo.getByRole("link", { name: /Modifica invito/ }).count(), 0);
+    assert.equal(await names.inputValue(), draftNames);
+    assert.equal(await studio.evaluate((key) => JSON.parse(localStorage.getItem(key)).names, draftKey), draftNames);
+    const directDemo = await context.request.get(`${root}/demo/sofia-30`);
+    assert.equal(directDemo.status(), 200);
+    const invalidDemo = await context.request.get(`${root}/demo/not-an-existing-example`);
+    assert.equal(invalidDemo.status(), 404);
+    console.log("PASS: demonstration opens separately and preserves editor draft");
+
+    const slug = "invito-in-prova";
+    const localImage = "data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22/%3E";
+    await studio.evaluate(([draft, saved, itemSlug, image]) => {
+      const item = JSON.parse(localStorage.getItem(draft));
+      localStorage.setItem(saved, JSON.stringify([{
+        ...item, slug: itemSlug, id: "smoke-id", images: [image], opening: "direct", visits: 0
+      }]));
+    }, [draftKey, invitesKey, slug, localImage]);
+
+    const oldNames = "Maria Luisa & Paolo Antonio";
+    const oldPayload = Buffer.from(JSON.stringify({ names: oldNames, opening: "direct" })).toString("base64url");
+    const publicInvite = await context.newPage();
+    await publicInvite.goto(`${root}/invite/${slug}?d=${oldPayload}&editor=1`);
+    await publicInvite.getByRole("heading", { name: oldNames, exact: true }).waitFor();
+    assert.equal(await publicInvite.getByRole("link", { name: /Modifica invito/ }).count(), 0);
+    assert.equal(await publicInvite.locator("img").evaluateAll((items, image) =>
+      items.some((item) => item.getAttribute("src") === image), localImage), false);
+    assert.equal(await studio.evaluate((key) => JSON.parse(localStorage.getItem(key))[0].names, invitesKey), draftNames);
+    assert.equal(await publicInvite.locator('meta[name="robots"]').getAttribute("content"), "noindex, nofollow");
+    console.log("PASS: legacy public link leaves newer private edits and media untouched");
+
+    await publicInvite.goto(`${root}/invite/${slug}?editor=1`);
+    await publicInvite.getByRole("heading", { name: draftNames, exact: true }).waitFor();
+    await publicInvite.getByRole("link", { name: /Modifica invito/ }).waitFor();
+    const mail = new URL(await publicInvite.getByRole("link", { name: "Invia via email" }).getAttribute("href"));
+    assert.equal(mail.protocol, "mailto:");
+    assert.match(mail.searchParams.get("subject"), /Anna Maria & Gian Luca/);
+    const sharedLink = new URL(mail.searchParams.get("body").split("\n").at(-1));
+    assert.equal(sharedLink.pathname, `/invite/${slug}`);
+    assert.equal(sharedLink.searchParams.has("editor"), false);
+    assert.equal(sharedLink.searchParams.has("d"), true);
+    console.log("PASS: local editor preview and guest-only email link");
+  } finally {
+    await browser.close();
+  }
+}
+
+main().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});

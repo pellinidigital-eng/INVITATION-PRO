@@ -5,8 +5,8 @@ import QRCode from "qrcode";
 import { AnimatePresence, motion } from "framer-motion";
 import { Download, MessageCircle, QrCode, Volume2 } from "lucide-react";
 import { defaultInvitation, Invitation, palettes, planFeatures, ProductPlan } from "@/lib/invitation-data";
-import { decodeInvitation, encodeInvitation, publishedInviteCode, whatsappInviteLink } from "@/lib/share";
-import { findInvitation, isDeletedSlug, saveInvitation } from "@/lib/storage";
+import { decodeInvitation, emailInviteLink, encodeInvitation, publishedInviteCode, whatsappInviteLink } from "@/lib/share";
+import { findInvitation, saveInvitation } from "@/lib/storage";
 import { normalizeInvitation } from "@/lib/invitation-utils";
 import { InvitationOpening } from "@/components/InvitationOpening";
 import { TemplateStage } from "@/components/TemplateStage";
@@ -16,16 +16,16 @@ export function InvitePage({ slug, published }: {
   slug: string;
   published?: { invitation: Invitation; plan: ProductPlan };
 }) {
-  const [invitation, setInvitation] = useState<Invitation>(defaultInvitation);
+  const [invitation, setInvitation] = useState<Invitation>(published?.invitation ?? defaultInvitation);
   const [qr, setQr] = useState("");
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!published);
   const [editorView, setEditorView] = useState(false);
   const [shortLinkUnavailable, setShortLinkUnavailable] = useState(false);
   const [opened, setOpened] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
   const [url, setUrl] = useState("");
   const [musicOn, setMusicOn] = useState(false);
-  const [plan, setPlan] = useState<ProductPlan>("premium");
+  const [plan, setPlan] = useState<ProductPlan>(published?.plan ?? "premium");
   const palette = palettes[invitation.palette as keyof typeof palettes] ?? palettes.champagne;
   const features = planFeatures[plan];
   useEffect(() => {
@@ -45,9 +45,9 @@ export function InvitePage({ slug, published }: {
       return;
     }
     const found = findInvitation(slug);
-    const payload = new URLSearchParams(window.location.search).get("d");
-    const planParam = new URLSearchParams(window.location.search).get("p");
-    const showEditor = fromEditor && Boolean(found);
+    const payload = address.searchParams.get("d");
+    const planParam = address.searchParams.get("p");
+    const showEditor = fromEditor && payload === null && Boolean(found);
     setEditorView(showEditor);
     const activePlan = planParam === "free" ? "free" : "premium";
     const code = showEditor && found ? publishedInviteCode(found, activePlan) : undefined;
@@ -59,21 +59,23 @@ export function InvitePage({ slug, published }: {
     }
     setUrl(address.toString());
     setPlan(activePlan);
-    if ((!found && !payload) || isDeletedSlug(slug)) {
+    const isLocalSnapshot = found && (payload === null || payload === encodeInvitation(found));
+    if (payload === null && !found) {
       setUnavailable(true);
       return;
     }
-    const decoded = showEditor && found ? found : decodeInvitation(payload, found ?? defaultInvitation);
+    const decoded = decodeInvitation(payload, isLocalSnapshot ? found : defaultInvitation);
     if (!decoded) {
       setUnavailable(true);
       return;
     }
     const shared = normalizeInvitation(decoded);
-    const visited = { ...shared, slug, visits: (shared.visits || 0) + 1 };
-    if (found && !showEditor) {
-      try { saveInvitation(visited); } catch { /* The invite remains viewable when local storage is full. */ }
+    if (found && isLocalSnapshot && !showEditor && !found.id.startsWith("demo")) {
+      try {
+        saveInvitation({ ...found, visits: (found.visits || 0) + 1 });
+      } catch { /* The invite remains viewable when local storage is full. */ }
     }
-    setInvitation(visited);
+    setInvitation({ ...shared, slug });
     setUnavailable(false);
   }, [slug, published]);
 
@@ -111,6 +113,7 @@ export function InvitePage({ slug, published }: {
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-black/10 bg-white px-4 py-3 text-sm text-[#15151b] sm:px-8">
           <a className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4" href={`/?edit=${encodeURIComponent(slug)}&p=${plan}`}>← Modifica invito</a>
           <a className="inline-flex min-h-11 items-center rounded-full bg-[#15151b] px-4 font-semibold text-white" href={whatsappInviteLink(invitation, url)} target="_blank" rel="noreferrer">Condividi su WhatsApp</a>
+          <a className="inline-flex min-h-11 items-center rounded-full border border-black/10 px-4 font-semibold" href={emailInviteLink(invitation, url)}>Invia via email</a>
           {shortLinkUnavailable && <p role="status" className="w-full text-sm">Link breve temporaneamente non disponibile. Puoi usare il link standard o rigenerare l’invito più tardi.</p>}
         </header>
       )}
