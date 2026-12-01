@@ -46,6 +46,10 @@ export function InvitationOpening({ invitation, compact = false, onOpen }: {
   const envelopeColor = invitation.envelopeColor && envelopeColorPattern.test(invitation.envelopeColor)
     ? invitation.envelopeColor : defaultEnvelopeColor;
   const duration = envelope ? 7.4 : 2.65;
+  const sealNames = invitation.eventType === "matrimonio"
+    ? invitation.names.split(/\s*&\s*|\s+e\s+/iu)
+    : [invitation.names];
+  const sealMonogram = sealNames.slice(0, 2).map((name) => name.match(/\p{L}/u)?.[0] ?? "").join("").toLocaleUpperCase("it-IT");
   const paper = (
     <div className="grid h-full w-full content-center justify-items-center gap-2 rounded-md border px-3 py-2 text-center"
       style={{ background: `repeating-linear-gradient(135deg, #fff0 0 3px, #fff2 3px 4px), ${palette.bg}`, color: palette.ink, borderColor: `${palette.accent}90`, boxShadow: `inset 0 0 0 4px ${palette.soft}, inset 0 0 0 5px ${palette.accent}44, 0 12px 28px #160d163b` }}>
@@ -169,10 +173,13 @@ export function InvitationOpening({ invitation, compact = false, onOpen }: {
                 </motion.div>
               ))}
               <motion.span className="absolute left-1/2 top-1/2 z-30 grid h-[58px] w-[58px] place-items-center text-[20px]"
-                style={{ x: "-50%", y: "-50%", borderRadius: "47% 53% 51% 49% / 53% 47% 55% 45%", background: "radial-gradient(circle at 28% 18%, #d88a79 0%, #9e424e 28%, #742436 63%, #421427 100%)", boxShadow: "inset 2px 3px 4px #ffd4aa77, inset -3px -4px 5px #36101a, 1px 6px 10px #32132366", color: "#f7d69e" }}
+                style={{ x: "-50%", y: "-50%", borderRadius: "47% 53% 51% 49% / 53% 47% 55% 45%", background: "radial-gradient(ellipse at 29% 14%, #f6bf8c60 0%, transparent 36%), radial-gradient(circle at 42% 34%, #b65860 0%, #8f374a 32%, #642238 68%, #3b1424 100%)", boxShadow: "inset 2px 3px 4px #ffd4aa77, inset -3px -4px 5px #36101a, 1px 6px 10px #32132366", color: "#f7d69e" }}
                 animate={opening ? { opacity: [1, 1, 0], scale: [1, 1.08, 0.75], y: ["-50%", "-44%", "-8%"], rotate: [0, -7, 15] } : undefined}
                 transition={{ duration: 0.79, times: [0, 0.44, 1], ease: "easeInOut" }}>
-                <span className="grid h-10 w-10 place-items-center rounded-full border border-[#e6ad8266]" style={{ boxShadow: "inset 0 1px 3px #3b102ab0, 0 1px 1px #f0b08488", textShadow: "0 2px 2px #30131c" }}>✧</span>
+                <span data-invitation-seal className="grid h-10 w-10 place-items-center rounded-full border border-[#e6ad8266] text-[16px] tracking-wide"
+                  style={{ fontFamily: '"Cormorant Garamond", serif', boxShadow: "inset 0 1px 3px #3b102ab0, 0 1px 1px #f0b08488", textShadow: "0 1px 0 #44202f, 0 -1px 0 #ffe6af77" }}>
+                  {sealMonogram || "✧"}
+                </span>
               </motion.span>
             </div>
           )}
