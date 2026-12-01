@@ -1,0 +1,43 @@
+import { NextRequest, NextResponse } from "next/server";
+import { ACCESS_COOKIE_NAME, verifySessionCookie } from "@/lib/protected-access";
+
+const PUBLIC_PATHS = new Set(["/access", "/access-denied"]);
+
+export async function middleware(request: NextRequest) {
+  const { pathname } = request.nextUrl;
+
+  if (PUBLIC_PATHS.has(pathname) || /^\/(?:demo|invite|i)\/[^/]+$/u.test(pathname) || /^\/(?:openings|templates)\/[^/]+\.webp$/u.test(pathname)) {
+    return NextResponse.next();
+  }
+
+  const cookie = request.cookies.get(ACCESS_COOKIE_NAME)?.value;
+
+  if (!cookie) {
+    return denyAccess(request);
+  }
+
+  const verified = await verifySessionCookie(cookie);
+
+  if (!verified.ok) {
+    return denyAccess(request);
+  }
+
+  return NextResponse.next();
+}
+
+function denyAccess(request: NextRequest) {
+  if (request.nextUrl.pathname.startsWith("/api/")) {
+    return NextResponse.json({ error: "Accesso richiesto." }, { status: 401, headers: { "Cache-Control": "no-store" } });
+  }
+
+  const url = request.nextUrl.clone();
+
+  url.pathname = "/access-denied";
+  url.search = "";
+
+  return NextResponse.redirect(url);
+}
+
+export const config = {
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml|icon.svg|manifest.webmanifest).*)"]
+};

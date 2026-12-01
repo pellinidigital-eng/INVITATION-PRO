@@ -12,8 +12,9 @@ import { InvitationOpening } from "@/components/InvitationOpening";
 import { TemplateStage } from "@/components/TemplateStage";
 
 
-export function InvitePage({ slug, published }: {
+export function InvitePage({ slug, published, canEdit = false }: {
   slug: string;
+  canEdit?: boolean;
   published?: { invitation: Invitation; plan: ProductPlan };
 }) {
   const [invitation, setInvitation] = useState<Invitation>(published?.invitation ?? defaultInvitation);
@@ -30,7 +31,7 @@ export function InvitePage({ slug, published }: {
   const features = planFeatures[plan];
   useEffect(() => {
     const address = new URL(window.location.href);
-    const fromEditor = address.searchParams.get("editor") === "1";
+    const fromEditor = canEdit && address.searchParams.get("editor") === "1";
     setShortLinkUnavailable(fromEditor && address.searchParams.get("short") === "unavailable");
     address.searchParams.delete("editor");
     address.searchParams.delete("short");
@@ -60,7 +61,7 @@ export function InvitePage({ slug, published }: {
     setUrl(address.toString());
     setPlan(activePlan);
     const isLocalSnapshot = found && (payload === null || payload === encodeInvitation(found));
-    if (payload === null && !found) {
+    if (payload === null && !showEditor) {
       setUnavailable(true);
       return;
     }
@@ -77,7 +78,7 @@ export function InvitePage({ slug, published }: {
     }
     setInvitation({ ...shared, slug });
     setUnavailable(false);
-  }, [slug, published]);
+  }, [slug, published, canEdit]);
 
   useEffect(() => {
     if (!url || !editorView) return;

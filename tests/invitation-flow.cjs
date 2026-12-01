@@ -1,10 +1,24 @@
 // Run against a started Next.js server with Playwright available on NODE_PATH.
 const assert = require("node:assert/strict");
+const { createHmac } = require("node:crypto");
 const { chromium } = require("playwright");
 
 const root = process.env.INVITATION_TEST_URL || "http://127.0.0.1:3301";
 const draftKey = "invitation-creator-pro:draft:v1";
 const invitesKey = "invitation-creator-pro:v1";
+
+function fixtureToken() {
+  const { PELLINIDIGITAL_TOOL_ACCESS_SECRET: secret, PELLINIDIGITAL_TOOL_ACCESS_KEY_ID: keyId,
+    PELLINIDIGITAL_TOKEN_ISSUER: issuer, PELLINIDIGITAL_TOOL_ID: toolId, PELLINIDIGITAL_EDD_PRODUCT_ID: productId } = process.env;
+  assert.ok(secret && keyId && issuer && toolId && productId, "Use only a local signed test configuration.");
+  const now = Math.floor(Date.now() / 1000);
+  const encode = (value) => Buffer.from(JSON.stringify(value)).toString("base64url");
+  const header = encode({ alg: "HS256", kid: keyId });
+  const body = encode({ iss: issuer, aud: toolId, tool_id: toolId, edd_product_id: Number(productId),
+    sub: "local-invitation-editor", iat: now, exp: now + 90 });
+  const message = `${header}.${body}`;
+  return `${message}.${createHmac("sha256", secret).update(message).digest("base64url")}`;
+}
 
 async function main() {
   const browser = await chromium.launch({
@@ -16,6 +30,9 @@ async function main() {
     await context.route("**/*", (route) =>
       new URL(route.request().url()).origin === root ? route.continue() : route.abort()
     );
+    const login = await context.request.get(`${root}/access`, { params: { token: fixtureToken() }, maxRedirects: 0 });
+    assert.equal(login.status(), 303);
+    assert.equal(new URL(login.headers().location).pathname, "/");
     const studio = await context.newPage();
     await studio.goto(root);
     const names = studio.getByLabel("Nomi", { exact: true });
@@ -80,6 +97,7 @@ async function main() {
     assert.equal(await publicInvite.locator("img").evaluateAll((items, image) =>
       items.some((item) => item.getAttribute("src") === image), localImage), false);
     assert.equal(await studio.evaluate((key) => JSON.parse(localStorage.getItem(key))[0].names, invitesKey), draftNames);
+    assert.match(await publicInvite.locator('meta[property="og:title"]').getAttribute("content"), /Maria Luisa.*PelliniDigital/);
     assert.equal(await publicInvite.locator('meta[name="robots"]').getAttribute("content"), "noindex, nofollow");
     console.log("PASS: legacy public link leaves newer private edits and media untouched");
 

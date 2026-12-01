@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { defaultInvitation, EventType, Invitation, ProductPlan } from "@/lib/invitation-data";
 
 export const shareCodePattern = /^[A-Za-z0-9_-]{16}$/;
@@ -23,6 +24,18 @@ export function invitationShareTitle(invitation: Invitation) {
   const event = shareEventCopy[invitation.eventType];
   const name = invitation.names.trim();
   return event && name ? `${event.title} di ${name}` : event?.title ?? "Invito digitale";
+}
+
+export function guestInvitationMetadata(invitation?: Invitation): Metadata {
+  const title = invitation ? invitationShareTitle(invitation) : "Invito digitale";
+  const brandedTitle = `${title} | PelliniDigital`;
+  const description = "Apri l’invito digitale per scoprire i dettagli dell’evento.";
+  return {
+    title: { absolute: brandedTitle },
+    description,
+    robots: { index: false, follow: false },
+    openGraph: { title: brandedTitle, description, siteName: "PelliniDigital", locale: "it_IT", type: "website" }
+  };
 }
 
 export function invitationShareMessage(invitation: Invitation) {

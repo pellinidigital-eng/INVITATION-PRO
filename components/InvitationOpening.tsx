@@ -184,6 +184,11 @@ export function InvitationOpening({ invitation, compact = false, onOpen }: {
           </span>
         </motion.span>
       </button>
+      {opening && (
+        <button type="button" onClick={onOpen} className="relative z-40 min-h-11 rounded-full border px-4 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
+          Vai all’invito
+        </button>
+      )}
     </motion.section>
   );
 }

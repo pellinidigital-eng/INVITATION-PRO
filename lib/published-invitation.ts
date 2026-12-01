@@ -20,7 +20,7 @@ export async function publishInvitation(payload: string, plan: ProductPlan) {
 }
 
 export const getPublishedInvitation = cache(async (code: string) => {
-  if (!shareCodePattern.test(code)) return null;
+  if (!shareCodePattern.test(code) || !process.env.BLOB_READ_WRITE_TOKEN) return null;
   const result = await get(blobPath(code), { access: "private" });
   if (result?.statusCode !== 200) return null;
   const { payload, plan } = await new Response(result.stream).json() as { payload: string; plan: ProductPlan };
