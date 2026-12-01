@@ -46,6 +46,7 @@ import {
 import { buildInviteCopy } from "@/lib/copy-engine";
 import { deleteInvitation, loadInvitations, saveInvitation, uniqueSlug } from "@/lib/storage";
 import { emailInviteLink, encodeInvitation, invitationShareMessage, publishedInviteCode, shareCodePattern, whatsappInviteLink } from "@/lib/share";
+import { maxMediaBytes, validateSharedMedia } from "@/lib/shared-media";
 import { invitationStatus, normalizeInvitation } from "@/lib/invitation-utils";
 import { TemplateStage } from "@/components/TemplateStage";
 
@@ -57,8 +58,8 @@ const DRAFT_KEY = "invitation-creator-pro:draft:v1";
 const FILE_LIMITS = {
   images: 2 * 1024 * 1024,
   logo: 1024 * 1024,
-  video: 12 * 1024 * 1024,
-  music: 6 * 1024 * 1024
+  video: maxMediaBytes,
+  music: maxMediaBytes
 };
 
 export function StudioApp() {
@@ -213,30 +214,40 @@ export function StudioApp() {
     }
     const files = Array.from(event.target.files ?? []);
     const accepted = files.filter((file) => {
-      const validKind =
-        key === "images" || key === "logo"
-          ? file.type.startsWith("image/")
-          : key === "video"
-            ? file.type.startsWith("video/")
-            : file.type.startsWith("audio/");
-      return validKind && file.size <= FILE_LIMITS[key];
+      const formats = key === "images" || key === "logo"
+        ? ["image/jpeg", "image/png", "image/webp"]
+        : key === "video" ? ["video/mp4", "video/webm"] : ["audio/mpeg", "audio/mp4"];
+      return formats.includes(file.type) && file.size <= FILE_LIMITS[key];
     });
     if (accepted.length !== files.length) {
       setNotice("Alcuni file sono stati esclusi: formato non supportato o dimensione troppo grande.");
     }
-    const values = await Promise.all(
-      accepted.map(
-        (file) =>
-          new Promise<string>((resolve) => {
-            const reader = new FileReader();
-            reader.onload = () => resolve(String(reader.result));
-            reader.readAsDataURL(file);
-          })
-      )
-    );
-    if (key === "images") update({ images: [...active.images, ...values].slice(0, 6) });
-    else update({ [key]: values[0] } as Partial<Invitation>);
-    event.target.value = "";
+    if (!accepted.length) {
+      event.target.value = "";
+      return;
+    }
+    try {
+      const values = await Promise.all(accepted.map((file) => new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      })));
+      const patch = key === "images" ? { images: [...active.images, ...values].slice(0, 6) } : { [key]: values[0] };
+      const candidate = { ...active, ...patch };
+      if (!validateSharedMedia({
+        images: candidate.images, logo: candidate.logo, video: candidate.video,
+        music: features.music ? candidate.music : undefined
+      }, features.music)) {
+        setNotice("I media condivisi possono occupare fino a 2,7 MB in totale. Usa un formato supportato e riduci le dimensioni.");
+        return;
+      }
+      update({ ...patch, publishedLink: undefined });
+    } catch {
+      setNotice("Impossibile leggere il file. Selezionalo di nuovo.");
+    } finally {
+      event.target.value = "";
+    }
   }
 
   async function persist(openResult = false) {
@@ -248,7 +259,7 @@ export function StudioApp() {
         id: active.id.startsWith("demo") ? createId() : active.id,
         slug: uniqueSlug(slugify(normalized.names), active.id),
         createdAt: active.createdAt || new Date().toISOString(),
-        visits: active.visits || Math.floor(450 + Math.random() * 1800)
+        visits: active.id.startsWith("demo") ? 0 : (active.visits ?? 0)
       };
       let next = saveInvitation(invitation);
       if (!publishedInviteCode(invitation, publicPlan)) {
@@ -257,17 +268,21 @@ export function StudioApp() {
           const response = await fetch("/api/share", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ payload, plan: publicPlan })
+            body: JSON.stringify({
+              payload, plan: publicPlan,
+              media: { images: invitation.images, logo: invitation.logo, video: invitation.video,
+                music: features.music ? invitation.music : undefined }
+            })
           });
           if (!response.ok) throw new Error("Link breve non disponibile");
           const { code } = await response.json() as { code: string };
           if (!shareCodePattern.test(code)) throw new Error("Codice non valido");
-          invitation = { ...invitation, publishedLink: { code, payload, plan: publicPlan } };
+          invitation = { ...invitation, publishedLink: { code, payload, plan: publicPlan, mediaIncluded: true } };
           next = saveInvitation(invitation);
         } catch {
           setActive(invitation);
           setInvitations(next);
-          setNotice("Invito salvato. Il link breve non è disponibile adesso. Riprova con Genera invito.");
+          setNotice("Invito salvato su questo dispositivo. Il link standard include testi e stile. Per condividere anche i media, riprova con Genera invito.");
           if (openResult) window.location.assign(`/invite/${invitation.slug}?p=${publicPlan}&editor=1&short=unavailable`);
           return;
         }
@@ -505,11 +520,11 @@ export function StudioApp() {
           <details className="rounded-2xl border border-black/10 bg-white p-3">
             <summary className="cursor-pointer text-sm font-semibold">Foto, video e musica</summary>
           <Panel title="Carica file" icon={<Upload size={17} />}>
-            <p className="mb-3 text-sm text-black/65">Foto, video e musica sono visibili su questo dispositivo. Il link condiviso include i testi e lo stile dell’invito.</p>
-            <FileInput label="Foto / immagini evento" accept="image/*" multiple onChange={(event) => readFiles(event, "images")} />
-            <FileInput label="Logo" accept="image/*" onChange={(event) => readFiles(event, "logo")} />
-            <FileInput label="Video breve" accept="video/*" onChange={(event) => readFiles(event, "video")} />
-            <FileInput label="Musica MP3" accept="audio/*" onChange={(event) => readFiles(event, "music")} />
+            <p className="mb-3 text-sm text-black/65">Il link breve include anche i media. Scegli fino a sei immagini JPEG, PNG o WebP, video MP4 o WebM e musica MP3 o M4A. Limite totale 2,7 MB.</p>
+            <FileInput label="Foto / immagini evento" accept="image/jpeg,image/png,image/webp" multiple onChange={(event) => readFiles(event, "images")} />
+            <FileInput label="Logo" accept="image/jpeg,image/png,image/webp" onChange={(event) => readFiles(event, "logo")} />
+            <FileInput label="Video breve" accept="video/mp4,video/webm" onChange={(event) => readFiles(event, "video")} />
+            <FileInput label="Musica MP3 o M4A" accept="audio/mpeg,audio/mp4" onChange={(event) => readFiles(event, "music")} />
             {active.images.length > 0 && (
               <div className="mt-3 grid grid-cols-3 gap-2">
                 {active.images.slice(0, 6).map((image, index) => (

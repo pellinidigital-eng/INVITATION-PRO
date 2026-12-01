@@ -5,7 +5,8 @@ export const shareCodePattern = /^[A-Za-z0-9_-]{16}$/;
 
 export function publishedInviteCode(invitation: Invitation, plan: ProductPlan) {
   const link = invitation.publishedLink;
-  return link && shareCodePattern.test(link.code) && link.plan === plan && link.payload === encodeInvitation(invitation)
+  const hasMedia = invitation.images.length > 0 || invitation.logo || invitation.video || (plan === "premium" && invitation.music);
+  return link && (!hasMedia || link.mediaIncluded) && shareCodePattern.test(link.code) && link.plan === plan && link.payload === encodeInvitation(invitation)
     ? link.code : undefined;
 }
 

@@ -1,23 +1,28 @@
 // Run against a started Next.js server with Playwright available on NODE_PATH.
 const assert = require("node:assert/strict");
-const { createHmac } = require("node:crypto");
 const { chromium } = require("playwright");
 
 const root = process.env.INVITATION_TEST_URL || "http://127.0.0.1:3301";
 const draftKey = "invitation-creator-pro:draft:v1";
 const invitesKey = "invitation-creator-pro:v1";
 
-function fixtureToken() {
-  const { PELLINIDIGITAL_TOOL_ACCESS_SECRET: secret, PELLINIDIGITAL_TOOL_ACCESS_KEY_ID: keyId,
-    PELLINIDIGITAL_TOKEN_ISSUER: issuer, PELLINIDIGITAL_TOOL_ID: toolId, PELLINIDIGITAL_EDD_PRODUCT_ID: productId } = process.env;
-  assert.ok(secret && keyId && issuer && toolId && productId, "Use only a local signed test configuration.");
-  const now = Math.floor(Date.now() / 1000);
-  const encode = (value) => Buffer.from(JSON.stringify(value)).toString("base64url");
-  const header = encode({ alg: "HS256", kid: keyId });
-  const body = encode({ iss: issuer, aud: toolId, tool_id: toolId, edd_product_id: Number(productId),
-    sub: "local-invitation-editor", iat: now, exp: now + 90 });
-  const message = `${header}.${body}`;
-  return `${message}.${createHmac("sha256", secret).update(message).digest("base64url")}`;
+const wp = process.env.INVITATION_WP_TEST_URL || "http://127.0.0.1:3012";
+for (const origin of [root, wp]) {
+  const url = new URL(origin);
+  assert.ok(url.protocol === "http:" && ["localhost", "127.0.0.1"].includes(url.hostname), "Tests require local fixtures.");
+}
+
+async function startPurchasedSession(page) {
+  const user = process.env.INVITATION_WP_TEST_BUYER;
+  const password = process.env.INVITATION_WP_TEST_PASS;
+  assert.ok(user && password, "Set the paid WordPress fixture credentials.");
+  await page.goto(`${wp}/wp-login.php`);
+  await page.locator("#user_login").fill(user);
+  await page.locator("#user_pass").fill(password);
+  await Promise.all([page.waitForURL((url) => !url.pathname.endsWith("wp-login.php")), page.locator("#wp-submit").click()]);
+  await page.goto(`${wp}/tool-access/invitation/`);
+  assert.equal(new URL(page.url()).origin, root);
+  assert.equal(new URL(page.url()).pathname, "/");
 }
 
 async function main() {
@@ -28,13 +33,14 @@ async function main() {
   try {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
     await context.route("**/*", (route) =>
-      new URL(route.request().url()).origin === root ? route.continue() : route.abort()
+      [root, wp].includes(new URL(route.request().url()).origin) ? route.continue() : route.abort()
     );
-    const login = await context.request.get(`${root}/access`, { params: { token: fixtureToken() }, maxRedirects: 0 });
-    assert.equal(login.status(), 303);
-    assert.equal(new URL(login.headers().location, root).pathname, "/");
     const studio = await context.newPage();
-    await studio.goto(root);
+    await startPurchasedSession(studio);
+    const guest = await browser.newContext();
+    assert.equal((await guest.request.post(`${root}/api/share`, { data: {} })).status(), 401);
+    assert.equal((await guest.request.get(`${root}/media/abcdefghijklmnop/image-0`)).status(), 404);
+    await guest.close();
     const names = studio.getByLabel("Nomi", { exact: true });
     await studio.getByRole("button", { name: "Genera invito", exact: true }).waitFor();
     await studio.waitForFunction(() => !Array.from(document.querySelectorAll("button")).find(

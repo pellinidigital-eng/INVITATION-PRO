@@ -85,6 +85,7 @@ export function TemplateStage({ invitation, compact = false, capture = false, pl
           animate={{ opacity: 1, y: 0, scale: 1 }}
           transition={{ duration: compact ? 0.55 : 0.9, ease: "easeInOut" }}
         >
+          {invitation.logo && <img src={invitation.logo} alt="Logo dell’evento" className="mb-4 h-auto max-h-20 max-w-36 object-contain" />}
           {artwork?.position === "top" && <div className="mb-4 w-full">{illustration}</div>}
           <div
             className={`w-full border ${templateStyle.radius} ${compact ? "px-5 py-7" : "px-5 py-8 sm:px-10 sm:py-11"} shadow-[0_24px_80px_rgba(15,20,30,.12)] backdrop-blur-xl`}

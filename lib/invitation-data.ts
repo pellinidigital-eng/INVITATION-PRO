@@ -85,7 +85,7 @@ export type Invitation = {
   style: string;
   tone: string;
   writingStyle?: import("./writing-styles").WritingStyle;
-  publishedLink?: { code: string; payload: string; plan: ProductPlan };
+  publishedLink?: { code: string; payload: string; plan: ProductPlan; mediaIncluded?: boolean };
   images: string[];
   logo?: string;
   video?: string;

@@ -4,14 +4,21 @@ import { cache } from "react";
 import type { ProductPlan } from "@/lib/invitation-data";
 import { normalizeInvitation } from "@/lib/invitation-utils";
 import { decodeInvitation, encodeInvitation, shareCodePattern } from "@/lib/share";
+import { decodeSharedMedia, sharedMediaKind } from "@/lib/shared-media";
 
+type PublishedRecord = { payload: string; plan: ProductPlan; media?: Record<string, string> };
 const blobPath = (code: string) => `invitations/v1/${code}.json`;
 
-export async function publishInvitation(payload: string, plan: ProductPlan) {
+export function createPublishedRecord(payload: string, plan: ProductPlan, media: Record<string, string>): PublishedRecord | null {
   const decoded = decodeInvitation(payload);
-  if (!decoded) return null;
+  return decoded ? { payload: encodeInvitation(normalizeInvitation(decoded)), plan, media } : null;
+}
+
+export async function publishInvitation(payload: string, plan: ProductPlan, media: Record<string, string>) {
+  const record = createPublishedRecord(payload, plan, media);
+  if (!record) return null;
   const code = randomBytes(12).toString("base64url");
-  await put(blobPath(code), JSON.stringify({ payload: encodeInvitation(normalizeInvitation(decoded)), plan }), {
+  await put(blobPath(code), JSON.stringify(record), {
     access: "private",
     contentType: "application/json",
     addRandomSuffix: false
@@ -19,11 +26,40 @@ export async function publishInvitation(payload: string, plan: ProductPlan) {
   return code;
 }
 
-export const getPublishedInvitation = cache(async (code: string) => {
+const getPublishedRecord = cache(async (code: string) => {
   if (!shareCodePattern.test(code) || !process.env.BLOB_READ_WRITE_TOKEN) return null;
   const result = await get(blobPath(code), { access: "private" });
   if (result?.statusCode !== 200) return null;
-  const { payload, plan } = await new Response(result.stream).json() as { payload: string; plan: ProductPlan };
-  const decoded = decodeInvitation(payload);
-  return decoded ? { invitation: normalizeInvitation({ ...decoded, slug: code }), plan } : null;
+  return await new Response(result.stream).json() as PublishedRecord;
 });
+
+export function resolvePublishedInvitation(record: PublishedRecord, code: string) {
+  const decoded = decodeInvitation(record.payload);
+  if (!decoded || (record.plan !== "free" && record.plan !== "premium")) return null;
+  const media = record.media ?? {};
+  const url = (key: string) => `/media/${code}/${key}`;
+  return {
+    invitation: normalizeInvitation({
+      ...decoded,
+      slug: code,
+      images: Object.keys(media).filter((key) => /^image-[0-5]$/.test(key)).sort().map(url),
+      logo: media.logo ? url("logo") : undefined,
+      video: media.video ? url("video") : undefined,
+      music: record.plan === "premium" && media.music ? url("music") : undefined
+    }),
+    plan: record.plan
+  };
+}
+
+export const getPublishedInvitation = cache(async (code: string) => {
+  const record = await getPublishedRecord(code);
+  return record ? resolvePublishedInvitation(record, code) : null;
+});
+
+export async function getPublishedMedia(code: string, key: string) {
+  const kind = sharedMediaKind(key);
+  if (!kind) return null;
+  const record = await getPublishedRecord(code);
+  if (!record || (key === "music" && record.plan !== "premium")) return null;
+  return decodeSharedMedia(record.media?.[key], kind);
+}
