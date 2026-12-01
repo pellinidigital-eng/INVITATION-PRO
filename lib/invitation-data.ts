@@ -498,11 +498,13 @@ export const defaultInvitation: Invitation = {
 export const demoInvitations: Invitation[] = [
   {
     ...defaultInvitation,
+    opening: "envelope",
     images: [demoImage("MARIO & GIULIA", "#fbfaf7", "#b88a44", "#56685c")]
   },
   {
     id: "demo-birthday",
     slug: "sofia-30",
+    opening: "balloon",
     eventType: "compleanno",
     template: "playful",
     names: "Sofia 30",
@@ -523,6 +525,7 @@ export const demoInvitations: Invitation[] = [
   {
     id: "demo-baptism",
     slug: "battesimo-ludovica",
+    opening: "envelope",
     eventType: "battesimo",
     template: "botanica",
     names: "Ludovica",

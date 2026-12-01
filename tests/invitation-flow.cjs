@@ -49,8 +49,15 @@ async function main() {
     assert.equal(await demo.getByRole("link", { name: /Modifica invito/ }).count(), 0);
     assert.equal(await names.inputValue(), draftNames);
     assert.equal(await studio.evaluate((key) => JSON.parse(localStorage.getItem(key)).names, draftKey), draftNames);
-    const directDemo = await context.request.get(`${root}/demo/sofia-30`);
-    assert.equal(directDemo.status(), 200);
+    for (const [slug, button, heading] of [
+      ["sofia-30", /Tocca il palloncino/i, "Sofia 30"],
+      ["battesimo-ludovica", /Apri l.invito/i, "Ludovica"]
+    ]) {
+      assert.equal((await demo.goto(`${root}/demo/${slug}`)).status(), 200);
+      await demo.getByRole("button", { name: button }).click();
+      await demo.getByRole("heading", { name: heading, exact: true }).waitFor();
+      assert.equal(await demo.getByRole("link", { name: /Modifica invito/ }).count(), 0);
+    }
     const invalidDemo = await context.request.get(`${root}/demo/not-an-existing-example`);
     assert.equal(invalidDemo.status(), 404);
     console.log("PASS: demonstration opens separately and preserves editor draft");

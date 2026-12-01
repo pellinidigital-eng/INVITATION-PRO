@@ -19,8 +19,7 @@ export default function Page({ params }: { params: { slug: string } }) {
 
   const invitation = {
     ...demo,
-    whatsapp: "",
-    opening: demo.id === "demo" ? "envelope" as const : demo.opening
+    whatsapp: ""
   };
 
   return <InvitePage slug={demo.slug} published={{ invitation, plan: "premium" }} />;
