@@ -10,6 +10,7 @@ const formats: Record<string, { kind: MediaKind; signature: (data: Uint8Array) =
   "image/webp": { kind: "image", signature: (data) => text(data, 0, 4) === "RIFF" && text(data, 8, 12) === "WEBP" },
   "audio/mpeg": { kind: "audio", signature: (data) => text(data, 0, 3) === "ID3" || (data[0] === 255 && (data[1] & 224) === 224) },
   "audio/mp4": { kind: "audio", signature: (data) => text(data, 4, 8) === "ftyp" },
+  "audio/x-m4a": { kind: "audio", signature: (data) => text(data, 4, 8) === "ftyp" },
   "video/mp4": { kind: "video", signature: (data) => text(data, 4, 8) === "ftyp" },
   "video/webm": { kind: "video", signature: (data) => data[0] === 26 && data[1] === 69 && data[2] === 223 && data[3] === 163 }
 };
@@ -20,14 +21,14 @@ function text(data: Uint8Array, from: number, to: number) {
 
 export function decodeSharedMedia(value: unknown, kind: MediaKind) {
   if (typeof value !== "string" || value.length > maxShareBytes) return null;
-  const match = /^data:([a-z0-9/]+);base64,([A-Za-z0-9+/]+={0,2})$/.exec(value);
+  const match = /^data:([a-z0-9/+.-]+);base64,([A-Za-z0-9+/]+={0,2})$/.exec(value);
   if (!match) return null;
   const [, mime, content] = match;
   const format = Object.prototype.hasOwnProperty.call(formats, mime) ? formats[mime] : undefined;
   if (!format || format.kind !== kind || content.length % 4 !== 0) return null;
   try {
     const bytes = Uint8Array.from(atob(content), (character) => character.charCodeAt(0));
-    return bytes.length <= maxMediaBytes && format.signature(bytes) ? { mime, bytes } : null;
+    return bytes.length <= maxMediaBytes && format.signature(bytes) ? { mime: mime === "audio/x-m4a" ? "audio/mp4" : mime, bytes } : null;
   } catch {
     return null;
   }

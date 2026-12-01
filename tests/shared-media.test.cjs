@@ -45,6 +45,8 @@ test("rejects SVG, fake MIME, music on free plan and cumulative overflow", () =>
   assert.equal(media.validateSharedMedia({ images: ["data:image/svg+xml;base64,PHN2Zz4="] }, true), null);
   assert.equal(media.validateSharedMedia({ images: [png.replace("image/png", "image/jpeg")] }, true), null);
   assert.equal(media.validateSharedMedia({ music }, false), null);
+  const mobileM4a = mp4.replace("video/mp4", "audio/x-m4a");
+  assert.equal(media.decodeSharedMedia(mobileM4a, "audio").mime, "audio/mp4");
   const large = Buffer.alloc(1_500_000);
   large.set([137, 80, 78, 71, 13, 10, 26, 10]);
   const data = "data:image/png;base64," + large.toString("base64");

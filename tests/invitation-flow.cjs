@@ -41,6 +41,15 @@ async function main() {
     assert.equal((await guest.request.post(`${root}/api/share`, { data: {} })).status(), 401);
     assert.equal((await guest.request.get(`${root}/media/abcdefghijklmnop/image-0`)).status(), 404);
     await guest.close();
+    await studio.getByText("Foto, video e musica", { exact: true }).click();
+    await studio.locator('input[accept="image/jpeg,image/png,image/webp"][multiple]').setInputFiles({
+      name: "fixture.png", mimeType: "image/png",
+      buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9lC9sAAAAASUVORK5CYII=", "base64")
+    });
+    const remove = studio.getByRole("button", { name: "Rimuovi foto 1" });
+    await remove.click();
+    assert.equal(await remove.count(), 0);
+    console.log("PASS: eligible media can be added and removed before sharing");
     const names = studio.getByLabel("Nomi", { exact: true });
     await studio.getByRole("button", { name: "Genera invito", exact: true }).waitFor();
     await studio.waitForFunction(() => !Array.from(document.querySelectorAll("button")).find(

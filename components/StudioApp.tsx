@@ -216,7 +216,7 @@ export function StudioApp() {
     const accepted = files.filter((file) => {
       const formats = key === "images" || key === "logo"
         ? ["image/jpeg", "image/png", "image/webp"]
-        : key === "video" ? ["video/mp4", "video/webm"] : ["audio/mpeg", "audio/mp4"];
+        : key === "video" ? ["video/mp4", "video/webm"] : ["audio/mpeg", "audio/mp4", "audio/x-m4a"];
       return formats.includes(file.type) && file.size <= FILE_LIMITS[key];
     });
     if (accepted.length !== files.length) {
@@ -524,15 +524,27 @@ export function StudioApp() {
             <FileInput label="Foto / immagini evento" accept="image/jpeg,image/png,image/webp" multiple onChange={(event) => readFiles(event, "images")} />
             <FileInput label="Logo" accept="image/jpeg,image/png,image/webp" onChange={(event) => readFiles(event, "logo")} />
             <FileInput label="Video breve" accept="video/mp4,video/webm" onChange={(event) => readFiles(event, "video")} />
-            <FileInput label="Musica MP3 o M4A" accept="audio/mpeg,audio/mp4" onChange={(event) => readFiles(event, "music")} />
+            <FileInput label="Musica MP3 o M4A" accept="audio/mpeg,audio/mp4,audio/x-m4a,.m4a" onChange={(event) => readFiles(event, "music")} />
             {active.images.length > 0 && (
               <div className="mt-3 grid grid-cols-3 gap-2">
                 {active.images.slice(0, 6).map((image, index) => (
-                  <img key={`${image.slice(0, 24)}-${index}`} className="aspect-square rounded-2xl object-cover" src={image} alt="" />
+                  <div key={`${image.slice(0, 24)}-${index}`} className="relative">
+                    <img className="aspect-square w-full rounded-2xl object-cover" src={image} alt="" />
+                    <button type="button" className="absolute right-1 top-1 grid h-11 w-11 place-items-center rounded-full bg-white text-black shadow"
+                      aria-label={`Rimuovi foto ${index + 1}`}
+                      onClick={() => update({ images: active.images.filter((_, position) => position !== index), publishedLink: undefined })}>
+                      <Trash2 size={16} aria-hidden="true" />
+                    </button>
+                  </div>
                 ))}
               </div>
             )}
-            {active.music && <div className="mt-3 rounded-2xl bg-black/[.04] p-3 text-xs text-black/60">Musica caricata. Sara controllabile nella pagina invito.</div>}
+            {(["logo", "video", "music"] as const).map((field) => active[field] && (
+              <button key={field} type="button" className="mr-2 mt-2 min-h-11 rounded-xl border px-3 text-sm"
+                onClick={() => update({ [field]: undefined, publishedLink: undefined })}>
+                {field === "logo" ? "Rimuovi logo" : field === "video" ? "Rimuovi video" : "Rimuovi musica"}
+              </button>
+            ))}
           </Panel>
           </details>
         </aside>
