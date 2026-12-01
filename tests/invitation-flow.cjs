@@ -32,7 +32,7 @@ async function main() {
     );
     const login = await context.request.get(`${root}/access`, { params: { token: fixtureToken() }, maxRedirects: 0 });
     assert.equal(login.status(), 303);
-    assert.equal(new URL(login.headers().location).pathname, "/");
+    assert.equal(new URL(login.headers().location, root).pathname, "/");
     const studio = await context.newPage();
     await studio.goto(root);
     const names = studio.getByLabel("Nomi", { exact: true });
