@@ -47,6 +47,7 @@ import { buildInviteCopy } from "@/lib/copy-engine";
 import { deleteInvitation, loadInvitations, saveInvitation, uniqueSlug } from "@/lib/storage";
 import { emailInviteLink, encodeInvitation, invitationShareMessage, publishedInviteCode, shareCodePattern, whatsappInviteLink } from "@/lib/share";
 import { maxMediaBytes, validateSharedMedia } from "@/lib/shared-media";
+import { prepareInvitationPhoto } from "@/lib/prepare-invitation-photo";
 import { invitationStatus, normalizeInvitation } from "@/lib/invitation-utils";
 import { TemplateStage } from "@/components/TemplateStage";
 
@@ -56,11 +57,16 @@ import { writingStyles, WritingStyle } from "@/lib/writing-styles";
 const styleOptions = Object.keys(styleRules);
 const DRAFT_KEY = "invitation-creator-pro:draft:v1";
 const FILE_LIMITS = {
-  images: 2 * 1024 * 1024,
+  images: 8 * 1024 * 1024,
   logo: 1024 * 1024,
   video: maxMediaBytes,
   music: maxMediaBytes
 };
+
+function editableInvitation(invitation: Invitation) {
+  // Public demo artwork is illustrative and cannot be carried into an organizer’s uploads.
+  return invitation.id.startsWith("demo") ? { ...invitation, images: [] } : invitation;
+}
 
 export function StudioApp() {
   const [invitations, setInvitations] = useState<Invitation[]>([defaultInvitation]);
@@ -135,7 +141,7 @@ export function StudioApp() {
     if (params.get("p") === "free") setPlan("free");
     const editSlug = params.get("edit");
     const selected = editSlug ? stored.find((item) => item.slug === editSlug) : undefined;
-    setActive(selected ?? draftInvitation ?? stored[0] ?? defaultInvitation);
+    setActive(draftInvitation && !selected ? draftInvitation : editableInvitation(selected ?? stored[0] ?? defaultInvitation));
     setHydrated(true);
   }, []);
 
@@ -227,13 +233,23 @@ export function StudioApp() {
       return;
     }
     try {
-      const values = await Promise.all(accepted.map((file) => new Promise<string>((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(String(reader.result));
-        reader.onerror = reject;
-        reader.readAsDataURL(file);
-      })));
-      const patch = key === "images" ? { images: [...active.images, ...values].slice(0, 6) } : { [key]: values[0] };
+      const selected = key === "images" ? accepted.slice(0, Math.max(0, 6 - active.images.length)) : accepted.slice(0, 1);
+      if (!selected.length) {
+        setNotice("Rimuovi una foto prima di aggiungerne un’altra. Puoi usarne fino a sei.");
+        return;
+      }
+      const values = [];
+      // Resize one photo at a time to keep memory bounded on phones.
+      for (const file of selected) {
+        const prepared = key === "images" ? await prepareInvitationPhoto(file) : file;
+        values.push(await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result));
+          reader.onerror = reject;
+          reader.readAsDataURL(prepared);
+        }));
+      }
+      const patch = key === "images" ? { images: [...active.images, ...values] } : { [key]: values[0] };
       const candidate = { ...active, ...patch };
       if (!validateSharedMedia({
         images: candidate.images, logo: candidate.logo, video: candidate.video,
@@ -473,7 +489,7 @@ export function StudioApp() {
                   <div className="mt-2 flex flex-wrap gap-2">
                     <a href={`/demo/${demo.slug}`} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center rounded-xl bg-black px-3 text-xs font-semibold text-white">Vedi demo</a>
                     <button type="button" disabled={!hydrated} onClick={() => {
-                      setActive(demo);
+                      setActive(editableInvitation(demo));
                       setNotice(`Esempio caricato nell’editor: ${demo.names}.`);
                     }} className="min-h-11 rounded-xl border border-black/10 px-3 text-xs font-semibold disabled:opacity-60">Usa come base</button>
                   </div>
@@ -520,7 +536,7 @@ export function StudioApp() {
           <details className="rounded-2xl border border-black/10 bg-white p-3">
             <summary className="cursor-pointer text-sm font-semibold">Foto, video e musica</summary>
           <Panel title="Carica file" icon={<Upload size={17} />}>
-            <p className="mb-3 text-sm text-black/65">Il link breve include anche i media. Scegli fino a sei immagini JPEG, PNG o WebP, video MP4 o WebM e musica MP3 o M4A. Limite totale 2,7 MB.</p>
+            <p className="mb-3 text-sm text-black/65">Il link breve include anche i media. Scegli fino a sei immagini JPEG, PNG o WebP, video MP4 o WebM e musica MP3 o M4A. Le foto vengono ridotte nel browser. Foto, video e musica condivisi possono occupare fino a 2,7 MB in totale.</p>
             <FileInput label="Foto / immagini evento" accept="image/jpeg,image/png,image/webp" multiple onChange={(event) => readFiles(event, "images")} />
             <FileInput label="Logo" accept="image/jpeg,image/png,image/webp" onChange={(event) => readFiles(event, "logo")} />
             <FileInput label="Video breve" accept="video/mp4,video/webm" onChange={(event) => readFiles(event, "video")} />
@@ -711,7 +727,7 @@ export function StudioApp() {
                   </div>
                   <div className="mt-3 grid grid-cols-2 gap-2">
                     <a className="inline-flex items-center justify-center gap-1 rounded-xl bg-black px-2 py-2 text-xs font-semibold text-white" href={inviteUrl(item)} target="_blank" rel="noreferrer"><Eye size={13} /> Vedi</a>
-                    <button className="inline-flex items-center justify-center gap-1 rounded-xl border border-black/10 px-2 py-2 text-xs font-semibold" onClick={() => { setActive(item); setNotice(`Invito "${item.names}" caricato in modifica.`); }}><FileText size={13} /> Modifica</button>
+                    <button className="inline-flex items-center justify-center gap-1 rounded-xl border border-black/10 px-2 py-2 text-xs font-semibold" onClick={() => { setActive(editableInvitation(item)); setNotice(`Invito "${item.names}" caricato in modifica.`); }}><FileText size={13} /> Modifica</button>
                     <button className="inline-flex items-center justify-center gap-1 rounded-xl border border-black/10 px-2 py-2 text-xs font-semibold" onClick={() => copyLink(item)}><Copy size={13} /> Link</button>
                     <button className="inline-flex items-center justify-center gap-1 rounded-xl border border-black/10 px-2 py-2 text-xs font-semibold" onClick={() => downloadQrFor(item)}><QrCode size={13} /> QR</button>
                     <button className="col-span-2 inline-flex items-center justify-center gap-1 rounded-xl border border-[#b35f42]/20 bg-[#fff4ef] px-2 py-2 text-xs font-semibold text-[#7a3926]" onClick={() => removeInvitation(item)}><Trash2 size={13} /> Elimina</button>

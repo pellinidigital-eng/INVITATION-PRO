@@ -42,14 +42,40 @@ async function main() {
     assert.equal((await guest.request.get(`${root}/media/abcdefghijklmnop/image-0`)).status(), 404);
     await guest.close();
     await studio.getByText("Foto, video e musica", { exact: true }).click();
+    const photo = await studio.evaluate(() => {
+      const canvas = document.createElement("canvas");
+      canvas.width = 2200;
+      canvas.height = 1600;
+      const ctx = canvas.getContext("2d");
+      const data = ctx.createImageData(canvas.width, canvas.height);
+      let seed = 7521;
+      for (let index = 0; index < data.data.length; index += 4) {
+        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+        const randomByte = seed >>> 24;
+        data.data[index] = randomByte;
+        data.data[index + 1] = randomByte;
+        data.data[index + 2] = randomByte;
+        data.data[index + 3] = 220;
+      }
+      ctx.putImageData(data, 0, 0);
+      return canvas.toDataURL("image/png").split(",")[1];
+    });
+    const photoBytes = Buffer.from(photo, "base64");
+    assert.ok(photoBytes.length > 2_700_000 && photoBytes.length < 8 * 1024 * 1024);
     await studio.locator('input[accept="image/jpeg,image/png,image/webp"][multiple]').setInputFiles({
-      name: "fixture.png", mimeType: "image/png",
-      buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9lC9sAAAAASUVORK5CYII=", "base64")
+      name: "large-fixture.png", mimeType: "image/png", buffer: photoBytes
     });
     const remove = studio.getByRole("button", { name: "Rimuovi foto 1" });
+    await remove.waitFor();
+    const prepared = await remove.locator("..").locator("img").evaluate(async (img) => {
+      await img.decode();
+      return { width: img.naturalWidth, bytes: atob(img.src.split(",")[1]).length };
+    });
+    assert.ok(prepared.width <= 1600 && prepared.bytes <= 350_000, JSON.stringify(prepared));
+    assert.ok(prepared.bytes < photoBytes.length);
+    console.log(`PASS: local photo conversion reduces ${photoBytes.length} to ${prepared.bytes} bytes at ${prepared.width}px`);
     await remove.click();
     assert.equal(await remove.count(), 0);
-    console.log("PASS: eligible media can be added and removed before sharing");
     const names = studio.getByLabel("Nomi", { exact: true });
     await studio.getByRole("button", { name: "Genera invito", exact: true }).waitFor();
     await studio.waitForFunction(() => !Array.from(document.querySelectorAll("button")).find(
