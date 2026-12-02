@@ -771,10 +771,10 @@ function Field({ label, value, onChange, type = "text", maxLength }: { maxLength
 
 function FileInput({ label, ...props }: React.InputHTMLAttributes<HTMLInputElement> & { label: string }) {
   return (
-    <label className="mb-2 flex cursor-pointer items-center justify-between rounded-2xl border border-black/10 bg-white px-4 py-3 text-sm">
+    <label className="relative mb-2 flex cursor-pointer items-center justify-between rounded-2xl border border-black/10 bg-white px-4 py-3 text-sm focus-within:ring-2 focus-within:ring-indigo-700 focus-within:ring-offset-2">
       <span>{label}</span>
-      <Upload size={15} />
-      <input className="hidden" type="file" {...props} />
+      <Upload size={15} aria-hidden="true" />
+      <input className="sr-only" type="file" {...props} />
     </label>
   );
 }

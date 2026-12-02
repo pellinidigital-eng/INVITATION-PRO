@@ -42,6 +42,12 @@ async function main() {
     assert.equal((await guest.request.get(`${root}/media/abcdefghijklmnop/image-0`)).status(), 404);
     await guest.close();
     await studio.getByText("Foto, video e musica", { exact: true }).click();
+    const input = studio.getByLabel("Foto / immagini evento", { exact: true });
+    await input.focus();
+    assert.equal(await input.evaluate((element) => document.activeElement === element), true);
+    const [chooser] = await Promise.all([studio.waitForEvent("filechooser"), studio.keyboard.press("Enter")]);
+    assert.equal(chooser.isMultiple(), true);
+    console.log("PASS: keyboard can focus the photo input and open its native file chooser");
     const photo = await studio.evaluate(() => {
       const canvas = document.createElement("canvas");
       canvas.width = 2200;
@@ -62,7 +68,7 @@ async function main() {
     });
     const photoBytes = Buffer.from(photo, "base64");
     assert.ok(photoBytes.length > 2_700_000 && photoBytes.length < 8 * 1024 * 1024);
-    await studio.locator('input[accept="image/jpeg,image/png,image/webp"][multiple]').setInputFiles({
+    await chooser.setFiles({
       name: "large-fixture.png", mimeType: "image/png", buffer: photoBytes
     });
     const remove = studio.getByRole("button", { name: "Rimuovi foto 1" });
