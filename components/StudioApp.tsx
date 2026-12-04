@@ -429,7 +429,7 @@ export function StudioApp() {
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-5 sm:px-6">
           <div className="flex items-center gap-3">
             <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#15151b] text-white"><SparkIcon /></div>
-            <h1 className="text-base font-semibold">Invitation Creator PRO</h1>
+            <h1 className="text-base font-semibold">Invitation PRO</h1>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <a href={`/demo/${defaultInvitation.slug}`} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-2 rounded-full border border-black/10 bg-white px-4 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
@@ -568,8 +568,8 @@ export function StudioApp() {
             {generatedCopy.writingOpening && <p className="mt-2 text-sm text-black/65">{generatedCopy.writingOpening}</p>}
 
             <label className="mt-3 block text-sm font-medium">
-              Descrizione intelligente
-              <textarea value={active.description} maxLength={620} onChange={(event) => update({ description: event.target.value })} className="mt-2 min-h-28 w-full rounded-2xl border border-black/10 bg-white p-4 leading-7 outline-none focus:border-black/40" />
+              Descrizione
+              <textarea aria-label="Descrizione" value={active.description} maxLength={620} onChange={(event) => update({ description: event.target.value })} className="mt-2 min-h-28 w-full rounded-2xl border border-black/10 bg-white p-4 leading-7 outline-none focus:border-black/40" />
             </label>
             <label className="mt-3 block text-sm font-medium">
               La nostra storia

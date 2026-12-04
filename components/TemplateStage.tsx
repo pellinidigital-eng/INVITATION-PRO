@@ -133,7 +133,7 @@ export function TemplateStage({ invitation, compact = false, capture = false, pl
             {!compact && (
               <div className="mt-8 flex flex-wrap justify-center gap-3">
                 {whatsappUrl ? (
-                  <a className="inline-flex min-h-12 items-center gap-2 rounded-full px-5 py-3 text-sm font-semibold text-white shadow-[0_12px_34px_rgba(0,0,0,.14)]" style={{ background: palette.accent }} href={whatsappUrl} target="_blank" rel="noreferrer">
+                  <a className="inline-flex min-h-12 items-center gap-2 rounded-full px-5 py-3 text-sm font-semibold shadow-[0_12px_34px_rgba(0,0,0,.14)]" style={{ background: palette.soft, color: palette.ink }} href={whatsappUrl} target="_blank" rel="noreferrer">
                     <MessageCircle size={17} /> Conferma la presenza
                   </a>
                 ) : null}
@@ -180,7 +180,7 @@ export function TemplateStage({ invitation, compact = false, capture = false, pl
             {invitation.place && <div className="border-t p-6" style={{ borderColor: `${palette.accent}28`, background: surface }}>
               <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[.18em]" style={{ color: palette.accent }}><MapPin size={15} /> Location</div>
               <div className="mt-3 text-balance text-2xl font-semibold leading-tight">{invitation.place}</div>
-              <a className="mt-5 inline-flex min-h-11 items-center rounded-full px-4 py-2 text-sm font-semibold text-white" style={{ background: palette.accent }} href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(invitation.place)}`} target="_blank" rel="noreferrer">
+              <a className="mt-5 inline-flex min-h-11 items-center rounded-full px-4 py-2 text-sm font-semibold" style={{ background: palette.soft, color: palette.ink }} href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(invitation.place)}`} target="_blank" rel="noreferrer">
                 Apri Google Maps
               </a>
               {!mapOpen && <button type="button" className="ml-3 min-h-11 underline" onClick={() => setMapOpen(true)}>Mostra mappa</button>}

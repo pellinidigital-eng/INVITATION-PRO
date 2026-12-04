@@ -91,7 +91,7 @@ async function main() {
       (button) => button.textContent.includes("Genera invito")
     )?.disabled);
     assert.equal(await names.inputValue(), "");
-    const description = studio.getByLabel("Descrizione intelligente", { exact:true });
+    const description = studio.getByLabel("Descrizione", { exact:true });
     await description.fill("Descrizione personale conservata");
     await studio.getByText("Stile, colori e caratteri", { exact:true }).click();
     await studio.getByRole("button", {name:"cartoon", exact:true}).click();
