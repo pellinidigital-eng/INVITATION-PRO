@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { motion } from "framer-motion";
 import { Download, MessageCircle, QrCode, Volume2 } from "lucide-react";
 import { blankInvitation, Invitation, palettes, planFeatures, ProductPlan } from "@/lib/invitation-data";
 import { decodeInvitation, emailInviteLink, encodeInvitation, publishedInviteCode, whatsappInviteLink } from "@/lib/share";
@@ -23,7 +23,6 @@ export function InvitePage({ slug, published, canEdit = false }: {
   const [editorView, setEditorView] = useState(false);
   const [shortLinkUnavailable, setShortLinkUnavailable] = useState(false);
   const [opened, setOpened] = useState(false);
-  const reducedMotion = useReducedMotion();
   const invitationContent = useRef<HTMLDivElement>(null);
   const [unavailable, setUnavailable] = useState(false);
   const [url, setUrl] = useState("");
@@ -147,16 +146,10 @@ export function InvitePage({ slug, published, canEdit = false }: {
             <p className="mt-5 leading-7 opacity-70">L&apos;invito potrebbe essere stato eliminato o il link potrebbe non essere completo. Chiedi agli organizzatori un nuovo QR o un nuovo link.</p>
           </div>
         </section>
+      ) : hasOpening && !opened ? (
+        <InvitationOpening invitation={invitation} onOpen={() => setOpened(true)} />
       ) : (
-      <AnimatePresence initial={false} mode="popLayout">
-      {hasOpening && !opened ? (
-        <motion.div key="opening" className="w-full" exit={reducedMotion ? undefined : { opacity: 0, scale: 1.035 }} transition={{ duration: 0.45 }}>
-          <InvitationOpening invitation={invitation} onOpen={() => setOpened(true)} />
-        </motion.div>
-      ) : (
-      <motion.div key="invitation" ref={invitationContent}
-        initial={opened && !reducedMotion ? { opacity: 0, scale: 0.985 } : false}
-        animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.46, ease: "easeOut" }}>
+      <div ref={invitationContent} className={opened ? "ceremony-arrival" : undefined}>
       {features.music && invitation.music && <audio ref={audio} src={invitation.music} preload="none" loop
         onPlaying={() => setMusicOn(true)} onPause={() => setMusicOn(false)} onWaiting={() => setMusicOn(false)}
         onError={() => { setMusicOn(false); setAudioError(true); }} />}
@@ -222,9 +215,7 @@ export function InvitePage({ slug, published, canEdit = false }: {
         {audioError && <p role="status" className="mt-2 text-sm">La musica non è disponibile. Puoi riprovare.</p>}
       </div>
       </TemplateStage>
-      </motion.div>
-      )}
-      </AnimatePresence>
+      </div>
       )}
     </main>
   );

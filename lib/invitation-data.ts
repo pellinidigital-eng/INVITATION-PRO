@@ -81,6 +81,7 @@ export type Invitation = {
   opening?: keyof typeof invitationOpenings;
   envelopeColor?: string;
   sealColor?: string;
+  sealMonogram?: string;
   openingSpeed?: keyof typeof openingSpeeds;
   dressCode: string;
   whatsapp: string;

@@ -21,6 +21,11 @@ export function cleanWhatsApp(value: string) {
   return /^[1-9]\d{7,14}$/.test(normalized) ? normalized : "";
 }
 
+export function cleanSealMonogram(value: string) {
+  const letters = value.normalize("NFC").match(/\p{L}/gu) ?? [];
+  return Array.from(letters.join("").toLocaleUpperCase("it-IT")).slice(0, 3).join("");
+}
+
 export function normalizeInvitation(invitation: Invitation): Invitation {
   const eventType = smartCopy[invitation.eventType] ? invitation.eventType : defaultInvitation.eventType;
   const template = templates.some((item) => item.id === invitation.template) ? invitation.template : defaultInvitation.template;
@@ -36,6 +41,7 @@ export function normalizeInvitation(invitation: Invitation): Invitation {
     story: typeof invitation.story === "string" ? invitation.story.trim().slice(0, 360) : undefined,
     opening: invitation.opening && Object.hasOwn(invitationOpenings, invitation.opening) ? invitation.opening : "direct",
     envelopeColor: typeof invitation.envelopeColor === "string" && envelopeColorPattern.test(invitation.envelopeColor) ? invitation.envelopeColor : undefined,
+    sealMonogram: typeof invitation.sealMonogram === "string" ? cleanSealMonogram(invitation.sealMonogram) || undefined : undefined,
     sealColor: typeof invitation.sealColor === "string" && envelopeColorPattern.test(invitation.sealColor) ? invitation.sealColor : undefined,
     openingSpeed: invitation.openingSpeed && Object.hasOwn(openingSpeeds, invitation.openingSpeed) ? invitation.openingSpeed : undefined,
     date: safeDate(invitation.date),

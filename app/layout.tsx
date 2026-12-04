@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import type React from "react";
 import "@fontsource/playfair-display/latin-500.css";
 import "@fontsource/cormorant-garamond/latin-400.css";
@@ -11,6 +11,8 @@ import "@fontsource/cinzel/latin-400.css";
 import "@fontsource/libre-baskerville/latin-400.css";
 import "@fontsource/caveat/latin-400.css";
 import "./globals.css";
+
+export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover" };
 
 export const metadata: Metadata = {
   title: {

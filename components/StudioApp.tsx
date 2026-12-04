@@ -49,7 +49,7 @@ import { deleteInvitation, loadInvitations, saveInvitation, uniqueSlug } from "@
 import { emailInviteLink, encodeInvitation, invitationShareMessage, publishedInviteCode, shareCodePattern, whatsappInviteLink } from "@/lib/share";
 import { maxMediaBytes, validateSharedMedia } from "@/lib/shared-media";
 import { prepareInvitationPhoto } from "@/lib/prepare-invitation-photo";
-import { invitationStatus, normalizeInvitation } from "@/lib/invitation-utils";
+import { cleanSealMonogram, invitationStatus, normalizeInvitation } from "@/lib/invitation-utils";
 import { InvitationOpening } from "@/components/InvitationOpening";
 import { TemplateStage } from "@/components/TemplateStage";
 
@@ -600,6 +600,12 @@ export function StudioApp() {
                   <input type="color" value={active.sealColor ?? defaultSealColor}
                     onInput={(event) => update({ sealColor: event.currentTarget.value })}
                     className="h-11 w-16 cursor-pointer rounded-lg border border-black/10 bg-white p-1" />
+                </label>
+                <label className="mt-3 flex items-center justify-between gap-4">
+                  Monogramma del sigillo
+                  <input value={active.sealMonogram ?? ""} placeholder="Iniziali" maxLength={3}
+                    onChange={(event) => update({ sealMonogram: cleanSealMonogram(event.currentTarget.value) })}
+                    className="h-11 w-20 rounded-lg border border-black/10 bg-white px-2 text-center" />
                 </label>
                 <label className="mt-3 flex items-center justify-between gap-4">
                   Ritmo dell’apertura

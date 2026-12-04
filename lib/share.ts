@@ -67,6 +67,7 @@ const shareKeys: (keyof Invitation)[] = [
   "opening",
   "envelopeColor",
   "sealColor",
+  "sealMonogram",
   "openingSpeed",
   "dressCode",
   "whatsapp",

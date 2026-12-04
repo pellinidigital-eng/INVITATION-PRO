@@ -178,3 +178,13 @@ test('guest styling keeps the 33 template catalog and honors organizer fonts', (
   assert.equal(guestDesign({...event,eventType:'baby-shower',template:'arcobaleno'}).label, 'Baby shower');
   assert.equal(guestDesign({...event,eventType:'baby-shower',template:'mongolfiera-rosa-celeste'}).label, 'Gender reveal');
 });
+
+test('custom seal monogram survives shared invite encoding and leaves legacy defaults intact', () => {
+  const {blankInvitation} = load('lib/invitation-data');
+  const {encodeInvitation, decodeInvitation} = load('lib/share');
+  const {normalizeInvitation} = load('lib/invitation-utils');
+  const invitation = {...blankInvitation, names:'Sofia & Luca', sealMonogram:' àLs-23 '};
+  const shared = normalizeInvitation(decodeInvitation(encodeInvitation(invitation)));
+  assert.equal(shared.sealMonogram,'ÀLS');
+  assert.equal(normalizeInvitation(decodeInvitation(encodeInvitation({...invitation,sealMonogram:undefined}))).sealMonogram,undefined);
+});
