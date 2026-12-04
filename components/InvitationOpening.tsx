@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { RotateCw, Sparkles } from "lucide-react";
-import { defaultEnvelopeColor, envelopeColorPattern, Invitation, invitationOpenings, palettes } from "@/lib/invitation-data";
+import { defaultEnvelopeColor, defaultSealColor, envelopeColorPattern, Invitation, invitationOpenings, openingSpeeds, palettes } from "@/lib/invitation-data";
 
 import { getInvitationFont } from "@/lib/invitation-fonts";
 
@@ -45,7 +45,9 @@ export function InvitationOpening({ invitation, compact = false, onOpen }: {
   const envelope = mode === "envelope";
   const envelopeColor = invitation.envelopeColor && envelopeColorPattern.test(invitation.envelopeColor)
     ? invitation.envelopeColor : defaultEnvelopeColor;
-  const duration = envelope ? 7.4 : 2.65;
+  const sealColor = invitation.sealColor && envelopeColorPattern.test(invitation.sealColor) ? invitation.sealColor : defaultSealColor;
+  const pace = openingSpeeds[invitation.openingSpeed ?? "elegante"] ?? 1;
+  const duration = envelope ? 7.4 * pace : 2.65;
   const sealNames = invitation.eventType === "matrimonio"
     ? invitation.names.split(/\s*&\s*|\s+e\s+/iu)
     : [invitation.names];
@@ -146,23 +148,23 @@ export function InvitationOpening({ invitation, compact = false, onOpen }: {
               </motion.div>
             </div>
           ) : (
-            <div className="relative h-full w-full max-w-[230px]" data-envelope-color={envelopeColor} style={{ perspective: 900 }}>
+            <div className="relative h-full w-full max-w-[230px]" data-opening-speed={invitation.openingSpeed ?? "elegante"} data-envelope-color={envelopeColor} style={{ perspective: 900 }}>
               <motion.div className="absolute inset-0 rounded-xl"
                 style={{ background: `linear-gradient(155deg, #26192120, #26192177), ${envelopeColor}`, boxShadow: "0 20px 48px #25132240" }}
                 animate={opening ? { opacity: 0, y: 20 } : undefined}
-                transition={{ delay: 1.38, duration: 0.85, ease: "easeInOut" }} />
-              <RevealLight active={opening} delay={0.45} />
+                transition={{ delay: 1.38 * pace, duration: 0.85 * pace, ease: "easeInOut" }} />
+              <RevealLight active={opening} delay={0.45 * pace} pace={pace} />
               <motion.div className="absolute inset-x-3 inset-y-4 z-10"
                 initial={{ opacity: 0, scale: 0.9 }}
                 animate={opening ? { y: -8, opacity: 1, scale: 1.12 } : undefined}
-                transition={{ delay: 0.87, duration: 1.35, ease: "easeOut" }}>
-                {opening && <EnvelopeCard invitation={invitation} />}
+                transition={{ delay: 0.87 * pace, duration: 1.35 * pace, ease: "easeOut" }}>
+                {opening && <EnvelopeCard invitation={invitation} pace={pace} />}
               </motion.div>
               {envelopeFolds.map((fold, index) => (
                 <motion.div key={fold.side} className={`pointer-events-none absolute inset-0 rounded-xl ${index === 3 ? "z-[23]" : "z-20"}`}
                   style={{ transformOrigin: fold.origin, filter: "drop-shadow(0 3px 2px #3e253e65)" }}
                   animate={opening ? { ...fold.travel, opacity: [1, 1, 0] } : undefined}
-                  transition={{ delay: 0.57 + (index === 3 ? 0 : index * 0.09 + 0.16), duration: 1.26, times: [0, 0.67, 1], ease: "easeInOut" }}>
+                  transition={{ delay: (0.57 + (index === 3 ? 0 : index * 0.09 + 0.16)) * pace, duration: 1.26 * pace, times: [0, 0.67, 1], ease: "easeInOut" }}>
                   <div className="absolute inset-0 overflow-hidden rounded-xl" style={{
                     clipPath: fold.clip,
                     background: `repeating-linear-gradient(130deg, transparent 0 3px, #ffffff13 3px 4px), linear-gradient(${fold.shade}deg, #fff7 0%, #fff0 42%, #29102535 86%, #fff3 100%), ${envelopeColor}`
@@ -173,10 +175,10 @@ export function InvitationOpening({ invitation, compact = false, onOpen }: {
                 </motion.div>
               ))}
               <motion.span className="absolute left-1/2 top-1/2 z-30 grid h-[58px] w-[58px] place-items-center text-[20px]"
-                style={{ x: "-50%", y: "-50%", borderRadius: "47% 53% 51% 49% / 53% 47% 55% 45%", background: "radial-gradient(ellipse at 29% 14%, #f6bf8c60 0%, transparent 36%), radial-gradient(circle at 42% 34%, #b65860 0%, #8f374a 32%, #642238 68%, #3b1424 100%)", boxShadow: "inset 2px 3px 4px #ffd4aa77, inset -3px -4px 5px #36101a, 1px 6px 10px #32132366", color: "#f7d69e" }}
+                style={{ x: "-50%", y: "-50%", borderRadius: "47% 53% 51% 49% / 53% 47% 55% 45%", background: `radial-gradient(ellipse at 29% 14%, #fff8 0%, transparent 36%), radial-gradient(circle at 42% 34%, transparent 24%, #170916af 100%), ${sealColor}`, boxShadow: "inset 2px 3px 4px #ffd4aa77, inset -3px -4px 5px #36101a, 1px 6px 10px #32132366", color: "#f7d69e" }}
                 animate={opening ? { opacity: [1, 1, 0], scale: [1, 1.08, 0.75], y: ["-50%", "-44%", "-8%"], rotate: [0, -7, 15] } : undefined}
-                transition={{ duration: 0.79, times: [0, 0.44, 1], ease: "easeInOut" }}>
-                <span data-invitation-seal className="grid h-10 w-10 place-items-center rounded-full border border-[#e6ad8266] text-[16px] tracking-wide"
+                transition={{ duration: 0.79 * pace, times: [0, 0.44, 1], ease: "easeInOut" }}>
+                <span data-invitation-seal data-seal-color={sealColor} className="grid h-10 w-10 place-items-center rounded-full border border-[#e6ad8266] text-[16px] tracking-wide"
                   style={{ fontFamily: '"Cormorant Garamond", serif', boxShadow: "inset 0 1px 3px #3b102ab0, 0 1px 1px #f0b08488", textShadow: "0 1px 0 #44202f, 0 -1px 0 #ffe6af77" }}>
                   {sealMonogram || "✧"}
                 </span>
@@ -200,7 +202,7 @@ export function InvitationOpening({ invitation, compact = false, onOpen }: {
   );
 }
 
-function EnvelopeCard({ invitation }: { invitation: Invitation }) {
+function EnvelopeCard({ invitation, pace }: { invitation: Invitation; pace: number }) {
   const palette = palettes[invitation.palette as keyof typeof palettes] ?? palettes.champagne;
   const date = Date.parse(invitation.date);
   const names = invitation.names.trim();
@@ -217,7 +219,7 @@ function EnvelopeCard({ invitation }: { invitation: Invitation }) {
       <motion.div className="absolute inset-x-4 inset-y-[20%] grid content-center gap-3"
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: [0, 1, 1, 0], y: [8, 0, 0, -6] }}
-        transition={{ delay: 1.27, duration: 2.86, times: [0, 0.3, 0.83, 1], ease: "easeInOut" }}>
+        transition={{ delay: 1.27 * pace, duration: 2.86 * pace, times: [0, 0.3, 0.83, 1], ease: "easeInOut" }}>
         <span className="grid justify-items-center text-[clamp(2.5rem,11vw,3.5rem)] leading-[0.93]"
           style={{ fontFamily: '"Great Vibes", cursive' }}>
           <span>Save</span>
@@ -231,7 +233,7 @@ function EnvelopeCard({ invitation }: { invitation: Invitation }) {
       <motion.div className="absolute inset-x-4 inset-y-[20%] grid content-center gap-2"
         initial={{ opacity: 0, y: 7 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 4.02, duration: 0.75, ease: "easeInOut" }}>
+        transition={{ delay: 4.02 * pace, duration: 0.75 * pace, ease: "easeInOut" }}>
         <span className="text-base italic leading-tight" style={{ fontFamily: '"Cormorant Garamond", serif' }}>
           {names ? envelopeEventIntro[invitation.eventType] : envelopeEventIntro[invitation.eventType].replace(/ di$/, "")}
         </span>
@@ -246,13 +248,13 @@ function EnvelopeCard({ invitation }: { invitation: Invitation }) {
   );
 }
 
-function RevealLight({ active, delay }: { active: boolean; delay: number }) {
+function RevealLight({ active, delay, pace = 1 }: { active: boolean; delay: number; pace?: number }) {
   if (!active) return null;
   return (
     <motion.div aria-hidden="true" className="pointer-events-none absolute inset-x-[-22%] top-[-85%] z-10 h-[200%] origin-[50%_78%]"
       initial={{ opacity: 0, scaleX: 0.2, scaleY: 0.5 }}
       animate={{ opacity: [0, 0.88, 0.65, 0], scaleX: [0.2, 0.75, 1.12, 1.22], scaleY: [0.5, 0.9, 1.05, 1.1] }}
-      transition={{ delay, duration: 1.88, times: [0, 0.35, 0.63, 1], ease: "easeOut" }}>
+      transition={{ delay, duration: 1.88 * pace, times: [0, 0.35, 0.63, 1], ease: "easeOut" }}>
       <div className="absolute inset-0" style={{ background: "radial-gradient(ellipse at 50% 78%, #fff9d6 0%, #ffe2a57a 22%, transparent 61%)" }} />
       <div className="absolute inset-0" style={{ clipPath: "polygon(10% 0, 32% 0, 48% 78%, 43% 0, 56% 0, 52% 78%, 71% 0, 90% 0, 55% 79%, 45% 79%)", background: "linear-gradient(0deg, transparent 20%, #ffdb8d50 24%, #fff3bf55 42%, transparent 100%)", filter: "blur(5px)" }} />
     </motion.div>

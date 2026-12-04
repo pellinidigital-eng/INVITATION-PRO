@@ -14,15 +14,15 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: {
-    default: "Invitation Creator PRO",
-    template: "%s | Invitation Creator PRO"
+    default: "Invitation PRO",
+    template: "%s | Invitation PRO"
   },
-  description: "Premium digital invitation studio for animated event experiences.",
-  applicationName: "Invitation Creator PRO",
+  description: "Crea inviti digitali animati e condividili con i tuoi ospiti.",
+  applicationName: "Invitation PRO",
   manifest: "/manifest.webmanifest",
   openGraph: {
-    title: "Invitation Creator PRO",
-    description: "Create premium animated digital invitations with QR, RSVP and export tools.",
+    title: "Invitation PRO",
+    description: "Inviti digitali animati di PelliniDigital.",
     type: "website",
     locale: "it_IT"
   },

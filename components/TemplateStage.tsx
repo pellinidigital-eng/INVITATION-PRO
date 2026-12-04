@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import type React from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { CalendarPlus, Clock3, MapPin, MessageCircle, QrCode, Shirt, Sparkles } from "lucide-react";
+import { calendarFile, eventTiming, eventTimeZone, safeDate, safeTime } from "@/lib/event-time";
+import { cleanWhatsApp } from "@/lib/invitation-utils";
 import { buildInviteCopy } from "@/lib/copy-engine";
 import { additionalTemplates, Invitation, palettes, planFeatures, ProductPlan, templates } from "@/lib/invitation-data";
 
@@ -39,17 +41,23 @@ export function TemplateStage({ invitation, compact = false, capture = false, pl
     ? { align: extra.align === "center" ? "items-center text-center" : "items-start text-left", frame: "max-w-3xl", radius: "", rule: true }
     : templateStyles[invitation.template as keyof typeof templateStyles] ?? templateStyles.lumiere;
   const features = planFeatures[plan];
-  const dateValue = invitation.date ? new Date(invitation.date) : undefined;
-  const validDate = dateValue && Number.isFinite(dateValue.getTime());
-  const dateLabel = validDate
-    ? new Intl.DateTimeFormat("it-IT", { day: "2-digit", month: "long", year: "numeric" }).format(dateValue)
-    : "Data da definire";
-  const calendarDate = validDate ? invitation.date.replace(/-/g, "") : "";
-  const calendarTime = (invitation.time || "17:00").replace(":", "").padEnd(4, "0");
-  const calendarUrl = calendarDate
-    ? `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(invitation.names)}&dates=${calendarDate}T${calendarTime}00/${calendarDate}T235900&details=${encodeURIComponent(copy.opening)}&location=${encodeURIComponent(invitation.place || "")}`
-    : "";
-  const whatsappDigits = invitation.whatsapp.replace(/\D/g, "");
+  const date = safeDate(invitation.date);
+  const time = safeTime(invitation.time);
+  const dateLabel = date ? new Intl.DateTimeFormat("it-IT", {
+    day: "2-digit", month: "long", year: "numeric", timeZone: eventTimeZone
+  }).format(new Date(`${date}T12:00:00Z`)) : "";
+  function downloadCalendar() {
+    const event = calendarFile(invitation);
+    if (!event) return;
+    const url = URL.createObjectURL(new Blob([event], { type: "text/calendar;charset=utf-8" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "invito.ics";
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  const whatsappDigits = cleanWhatsApp(invitation.whatsapp);
+  const [mapOpen, setMapOpen] = useState(false);
   const whatsappUrl = whatsappDigits ? `https://wa.me/${whatsappDigits}?text=${encodeURIComponent(copy.whatsapp)}` : "";
   const heroImage = invitation.images[0];
   const name = invitation.names || "Il tuo evento";
@@ -114,9 +122,9 @@ export function TemplateStage({ invitation, compact = false, capture = false, pl
               {name}
             </Title>
 
-            <p className={`${compact ? "mt-5 text-sm leading-6" : "mt-6 text-base leading-8 sm:text-lg"} mx-auto max-w-2xl opacity-76`}>
-              {copy.writingOpening ?? (invitation.description || copy.opening)}
-            </p>
+            {(copy.writingOpening || invitation.description) && <p className={`${compact ? "mt-5 text-sm leading-6" : "mt-6 text-base leading-8 sm:text-lg"} mx-auto max-w-2xl opacity-76`}>
+              {copy.writingOpening ?? invitation.description}
+            </p>}
 
             {copy.writingOpening && invitation.description && (
               <p className="mt-3 max-w-2xl whitespace-pre-wrap break-words leading-relaxed opacity-75">{invitation.description}</p>
@@ -129,10 +137,10 @@ export function TemplateStage({ invitation, compact = false, capture = false, pl
                     <MessageCircle size={17} /> Conferma la presenza
                   </a>
                 ) : null}
-                {calendarUrl && (
-                  <a className="inline-flex min-h-12 items-center gap-2 rounded-full border px-5 py-3 text-sm font-semibold backdrop-blur-xl" style={{ borderColor: `${palette.accent}45`, background: softSurface }} href={calendarUrl} target="_blank" rel="noreferrer">
-                    <CalendarPlus size={17} /> Aggiungi al calendario
-                  </a>
+                {date && (
+                  <button type="button" className="inline-flex min-h-12 items-center gap-2 rounded-full border px-5 py-3 text-sm font-semibold backdrop-blur-xl" style={{ borderColor: `${palette.accent}45`, background: softSurface }} onClick={downloadCalendar}>
+                    <CalendarPlus size={17} /> Scarica per il calendario
+                  </button>
                 )}
                 {showQr && (
                 <a className="inline-flex min-h-12 items-center gap-2 rounded-full border px-5 py-3 text-sm font-semibold backdrop-blur-xl" style={{ borderColor: `${palette.accent}45`, background: softSurface }} href="#qr-section">
@@ -150,42 +158,45 @@ export function TemplateStage({ invitation, compact = false, capture = false, pl
             </section>
           )}
 
-          <div className={`mt-4 grid w-full gap-2 ${compact ? "grid-cols-3" : "gap-3 sm:grid-cols-3"}`}>
-            <InfoCard compact={compact} icon={<Clock3 size={17} />} label="Quando" value={`${dateLabel}${invitation.time ? `, ${invitation.time}` : ""}`} palette={palette} />
-            <InfoCard compact={compact} icon={<MapPin size={17} />} label="Dove" value={invitation.place || "Location da definire"} palette={palette} />
-            <InfoCard compact={compact} icon={<Shirt size={17} />} label="Dress code" value={invitation.dressCode || "Elegante ma comodo"} palette={palette} />
-          </div>
+          {(dateLabel || invitation.place || invitation.dressCode) && (
+            <div className={`mt-4 grid w-full gap-2 ${compact ? "grid-cols-3" : "gap-3 sm:grid-cols-3"}`}>
+              {dateLabel && <InfoCard compact={compact} icon={<Clock3 size={17} />} label="Quando" value={`${dateLabel}${time ? `, ${time}` : ""}`} palette={palette} />}
+              {invitation.place && <InfoCard compact={compact} icon={<MapPin size={17} />} label="Dove" value={invitation.place} palette={palette} />}
+              {invitation.dressCode && <InfoCard compact={compact} icon={<Shirt size={17} />} label="Dress code" value={invitation.dressCode} palette={palette} />}
+            </div>
+          )}
           {artwork?.position === "bottom" && <div className="mt-4 w-full">{illustration}</div>}
         </motion.div>
       </div>
 
       {features.watermark && (
         <div className="pointer-events-none absolute bottom-5 right-5 z-20 rounded-full border px-4 py-2 text-xs font-semibold backdrop-blur-xl" style={{ borderColor: `${palette.accent}44`, background: surface }}>
-          Invitation Creator PRO Demo
+          Invitation PRO Demo
         </div>
       )}
 
-      {!compact && (
+      {!compact && (invitation.place || date) && (
         <section className="relative z-10 mx-auto grid max-w-5xl grid-cols-1 gap-5 px-5 pb-8 sm:px-8 lg:grid-cols-2">
-            <div className="rounded-[28px] border p-6" style={{ borderColor: `${palette.accent}28`, background: surface }}>
+            {invitation.place && <div className="border-t p-6" style={{ borderColor: `${palette.accent}28`, background: surface }}>
               <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[.18em]" style={{ color: palette.accent }}><MapPin size={15} /> Location</div>
-              <div className="mt-3 text-balance text-2xl font-semibold leading-tight">{invitation.place || "Location da definire"}</div>
-              <a className="mt-5 inline-flex min-h-11 items-center rounded-full px-4 py-2 text-sm font-semibold text-white" style={{ background: palette.accent }} href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(invitation.place || "Roma")}`} target="_blank" rel="noreferrer">
+              <div className="mt-3 text-balance text-2xl font-semibold leading-tight">{invitation.place}</div>
+              <a className="mt-5 inline-flex min-h-11 items-center rounded-full px-4 py-2 text-sm font-semibold text-white" style={{ background: palette.accent }} href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(invitation.place)}`} target="_blank" rel="noreferrer">
                 Apri Google Maps
               </a>
-              <div className="mt-5 h-44 overflow-hidden rounded-2xl bg-black/10">
+              {!mapOpen && <button type="button" className="ml-3 min-h-11 underline" onClick={() => setMapOpen(true)}>Mostra mappa</button>}
+              {mapOpen && <div className="mt-5 h-44 overflow-hidden rounded-2xl bg-black/10">
                 <iframe
                   title="Google Maps"
                   className="h-full w-full"
                   loading="lazy"
-                  src={`https://maps.google.com/maps?q=${encodeURIComponent(invitation.place || "Roma")}&t=&z=13&ie=UTF8&iwloc=&output=embed`}
+                  src={`https://maps.google.com/maps?q=${encodeURIComponent(invitation.place)}&t=&z=13&ie=UTF8&iwloc=&output=embed`}
                 />
-              </div>
-            </div>
-            <div className="rounded-[28px] border p-6" style={{ borderColor: `${palette.accent}28`, background: surface }}>
+              </div>}
+            </div>}
+            {date && <div className="border-t p-6" style={{ borderColor: `${palette.accent}28`, background: surface }}>
               <div className="text-xs font-semibold uppercase tracking-[.18em]" style={{ color: palette.accent }}>{copy.countdown}</div>
-              <Countdown date={invitation.date} time={invitation.time} palette={palette} />
-            </div>
+              <Countdown date={date} time={time} palette={palette} />
+            </div>}
         </section>
       )}
     </section>
@@ -236,8 +247,12 @@ function Countdown({ date, time, palette }: { date: string; time: string; palett
     const timer = window.setInterval(tick, 1000);
     return () => window.clearInterval(timer);
   }, []);
-  const target = Date.parse(`${date}T${time || "00:00"}`);
-  const diff = now === undefined || !Number.isFinite(target) ? 0 : Math.max(0, target - now);
+  if (now === undefined) return null;
+  const timing = eventTiming(date, time, now);
+  if (timing.phase === "past") return <p className="mt-4 text-lg">L’evento si è concluso.</p>;
+  if (timing.phase === "today") return <p className="mt-4 text-lg">Oggi è il giorno dell’evento.</p>;
+  if (timing.phase !== "future") return null;
+  const diff = timing.remaining;
   const days = Math.floor(diff / 86400000);
   const hours = Math.floor((diff % 86400000) / 3600000);
   const minutes = Math.floor((diff % 3600000) / 60000);

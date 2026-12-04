@@ -26,13 +26,14 @@ import {
 import {
   defaultInvitation,
   defaultEnvelopeColor,
+  defaultSealColor,
+  openingSpeeds,
   envelopeColorPattern,
+  blankInvitation,
   demoInvitations,
   EventType,
   eventTypes,
   getEventRecommendation,
-  getSmartSuggestion,
-  smartCopy,
   Invitation,
   invitationOpenings,
   palettes,
@@ -49,6 +50,7 @@ import { emailInviteLink, encodeInvitation, invitationShareMessage, publishedInv
 import { maxMediaBytes, validateSharedMedia } from "@/lib/shared-media";
 import { prepareInvitationPhoto } from "@/lib/prepare-invitation-photo";
 import { invitationStatus, normalizeInvitation } from "@/lib/invitation-utils";
+import { InvitationOpening } from "@/components/InvitationOpening";
 import { TemplateStage } from "@/components/TemplateStage";
 
 import { getInvitationFont, invitationFonts } from "@/lib/invitation-fonts";
@@ -64,15 +66,17 @@ const FILE_LIMITS = {
 };
 
 function editableInvitation(invitation: Invitation) {
-  // Public demo artwork is illustrative and cannot be carried into an organizer’s uploads.
-  return invitation.id.startsWith("demo") ? { ...invitation, images: [] } : invitation;
+  if (!invitation.id.startsWith("demo")) return invitation;
+  const { eventType, template, opening, palette, font, style, tone } = invitation;
+  return { ...blankInvitation, eventType, template, opening, palette, font, style, tone };
 }
 
 export function StudioApp() {
   const [invitations, setInvitations] = useState<Invitation[]>([defaultInvitation]);
-  const [active, setActive] = useState<Invitation>(defaultInvitation);
+  const [active, setActive] = useState<Invitation>(blankInvitation);
   const [showAllTemplates, setShowAllTemplates] = useState(false);
   const [showPreview, setShowPreview] = useState(false);
+  const [replayOpening, setReplayOpening] = useState(false);
   const [plan, setPlan] = useState<ProductPlan>("premium");
   const [qr, setQr] = useState("");
   const [origin, setOrigin] = useState("");
@@ -178,38 +182,13 @@ export function StudioApp() {
   }
 
   function applyEvent(eventType: EventType) {
-    const suggestion = getEventRecommendation(eventType, plan);
-    setActive((current) => {
-      const previousDefault = smartCopy[current.eventType].intro.join(" ");
-      const isExampleText = demoInvitations.some((item) => item.id === current.id && item.description === current.description);
-      const description = !current.description.trim() || current.description === previousDefault || isExampleText
-        ? smartCopy[eventType].intro.join(" ")
-        : current.description;
-      return {
-        ...current,
-        eventType,
-        palette: suggestion.palette,
-        template: suggestion.template,
-        style: suggestion.style,
-        tone: suggestion.tone,
-        writingStyle: suggestion.writingStyle,
-        description
-      };
-    });
+    update({ eventType });
     setNotice("");
   }
 
   function applyStyle(style: string) {
-    const suggestion = getSmartSuggestion(active.eventType, style);
-    const nextTemplate = features.templates.some((id) => id === suggestion.template) ? suggestion.template : "lumiere";
-    update({
-      style,
-      palette: suggestion.palette,
-      template: nextTemplate,
-      tone: suggestion.tone,
-      description: suggestion.description
-    });
-    if (nextTemplate !== suggestion.template) setNotice("Questo stile usa un template premium. In demo ho applicato una variante gratuita.");
+    update({ style });
+    setNotice("");
   }
 
   async function readFiles(event: ChangeEvent<HTMLInputElement>, key: "images" | "logo" | "video" | "music") {
@@ -270,6 +249,10 @@ export function StudioApp() {
     setBusy("save");
     try {
       const normalized = normalizeInvitation(active);
+      if (!normalized.names) {
+        setNotice("Inserisci i nomi prima di generare l’invito.");
+        return;
+      }
       let invitation = {
         ...normalized,
         id: active.id.startsWith("demo") ? createId() : active.id,
@@ -612,6 +595,20 @@ export function StudioApp() {
                     onInput={(event) => update({ envelopeColor: event.currentTarget.value })}
                     className="h-11 w-16 cursor-pointer rounded-lg border border-black/10 bg-white p-1" />
                 </label>
+                <label className="mt-3 flex items-center justify-between gap-4">
+                  Colore del sigillo
+                  <input type="color" value={active.sealColor ?? defaultSealColor}
+                    onInput={(event) => update({ sealColor: event.currentTarget.value })}
+                    className="h-11 w-16 cursor-pointer rounded-lg border border-black/10 bg-white p-1" />
+                </label>
+                <label className="mt-3 flex items-center justify-between gap-4">
+                  Ritmo dell’apertura
+                  <select value={active.openingSpeed ?? "elegante"}
+                    onChange={(event) => update({ openingSpeed: event.currentTarget.value as Invitation["openingSpeed"] })}
+                    className="min-h-11 rounded-lg border border-black/10 bg-white px-2 capitalize">
+                    {Object.keys(openingSpeeds).map((speed) => <option key={speed} value={speed}>{speed}</option>)}
+                  </select>
+                </label>
                 <div className="mt-2 flex flex-wrap gap-2">
                   {[
                     ["Rosa cipria", defaultEnvelopeColor], ["Avorio", "#eee4ce"], ["Verde salvia", "#688477"],
@@ -631,7 +628,7 @@ export function StudioApp() {
                 <AlertTriangle className="mt-1 shrink-0" size={17} />
                 <span>
                   {status.missing.length > 0 ? `Campi da completare: ${status.missing.join(", ")}. ` : ""}
-                  {status.pastDate ? "La data e nel passato: invito valido, countdown a zero." : ""}
+                  {status.pastDate ? "La data è nel passato. Il link resta disponibile." : ""}
                 </span>
               </div>
             )}
@@ -679,7 +676,10 @@ export function StudioApp() {
             <summary className="cursor-pointer py-1 text-sm font-semibold">Anteprima compatta</summary>
             {showPreview && (
               <div className="mx-auto mt-4 max-w-[390px]">
-                <TemplateStage invitation={active} compact plan={plan} />
+                {active.opening && active.opening !== "direct" && features.premiumAnimations && !replayOpening && (
+                  <button type="button" className="mb-3 min-h-11 underline underline-offset-4" onClick={() => setReplayOpening(true)}>Riproduci l’apertura</button>
+                )}
+                {replayOpening ? <InvitationOpening invitation={active} compact onOpen={() => setReplayOpening(false)} /> : <TemplateStage invitation={active} compact plan={plan} />}
               </div>
             )}
           </details>
@@ -721,7 +721,7 @@ export function StudioApp() {
                   <div className="flex items-center justify-between gap-3">
                     <div className="min-w-0">
                       <div className="text-sm font-semibold">{item.names}</div>
-                      <div className="text-xs capitalize text-black/50">{item.eventType.replace("-", " ")} · {item.visits} visite</div>
+                      <div className="text-xs capitalize text-black/50">{item.eventType.replace("-", " ")} </div>
                     </div>
                     <div className="h-10 w-10 shrink-0 rounded-xl" style={{ background: palettes[item.palette as keyof typeof palettes]?.soft ?? "#eee" }} />
                   </div>

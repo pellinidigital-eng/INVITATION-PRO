@@ -1,3 +1,5 @@
+import { cookies } from "next/headers";
+import { ACCESS_COOKIE_NAME, toolAccessUnavailable, verifySessionCookie } from "@/lib/protected-access";
 import { publishInvitation } from "@/lib/published-invitation";
 import { maxShareBytes, validateSharedMedia } from "@/lib/shared-media";
 
@@ -20,6 +22,12 @@ async function readShareBody(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const cookie = cookies().get(ACCESS_COOKIE_NAME)?.value;
+  const session = cookie ? await verifySessionCookie(cookie) : undefined;
+  if (session?.ok === false && session.reason === "grant_unavailable") return toolAccessUnavailable();
+  if (!session?.ok) {
+    return Response.json({ error: "Accesso richiesto" }, { status: 401 });
+  }
   if (request.headers.get("content-type")?.split(";", 1)[0].trim().toLowerCase() !== "application/json") {
     return Response.json({ error: "Formato non valido" }, { status: 415 });
   }

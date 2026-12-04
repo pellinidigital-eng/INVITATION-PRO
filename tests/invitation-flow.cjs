@@ -38,7 +38,10 @@ async function main() {
     const studio = await context.newPage();
     await startPurchasedSession(studio);
     const guest = await browser.newContext();
-    assert.equal((await guest.request.post(`${root}/api/share`, { data: {} })).status(), 401);
+    const anonymousStudio = await guest.request.get(`${root}/?p=premium`, {maxRedirects:0});
+    assert.equal(anonymousStudio.status(), 307);
+    assert.match(anonymousStudio.headers().location, /access-denied/);
+    assert.equal((await guest.request.post(`${root}/api/share?p=premium`, { data: {plan:"premium"} })).status(), 401);
     assert.equal((await guest.request.get(`${root}/media/abcdefghijklmnop/image-0`)).status(), 404);
     await guest.close();
     await studio.getByText("Foto, video e musica", { exact: true }).click();
@@ -87,6 +90,13 @@ async function main() {
     await studio.waitForFunction(() => !Array.from(document.querySelectorAll("button")).find(
       (button) => button.textContent.includes("Genera invito")
     )?.disabled);
+    assert.equal(await names.inputValue(), "");
+    const description = studio.getByLabel("Descrizione intelligente", { exact:true });
+    await description.fill("Descrizione personale conservata");
+    await studio.getByText("Stile, colori e caratteri", { exact:true }).click();
+    await studio.getByRole("button", {name:"cartoon", exact:true}).click();
+    assert.equal(await description.inputValue(), "Descrizione personale conservata");
+    console.log("PASS: new studio has blank names, style preserves authored description and URL does not grant access");
     const draftNames = "Anna Maria & Gian Luca";
     await names.clear();
     await names.pressSequentially(draftNames);

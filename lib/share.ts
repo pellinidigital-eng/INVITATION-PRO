@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { defaultInvitation, EventType, Invitation, ProductPlan } from "@/lib/invitation-data";
+import { blankInvitation, EventType, Invitation, ProductPlan } from "@/lib/invitation-data";
 
 export const shareCodePattern = /^[A-Za-z0-9_-]{16}$/;
 
@@ -66,6 +66,8 @@ const shareKeys: (keyof Invitation)[] = [
   "story",
   "opening",
   "envelopeColor",
+  "sealColor",
+  "openingSpeed",
   "dressCode",
   "whatsapp",
   "palette",
@@ -84,7 +86,7 @@ export function encodeInvitation(invitation: Invitation) {
   return btoa(unescape(encodeURIComponent(JSON.stringify(compact)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
-export function decodeInvitation(payload: string | null, fallback: Invitation = defaultInvitation) {
+export function decodeInvitation(payload: string | null, fallback: Invitation = blankInvitation) {
   if (payload === null) return fallback;
   try {
     const decoded = JSON.parse(decodeURIComponent(escape(atob(payload.replace(/-/g, "+").replace(/_/g, "/"))))) as Partial<Invitation>;

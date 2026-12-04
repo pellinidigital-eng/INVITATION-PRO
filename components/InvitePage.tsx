@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
 import { AnimatePresence, motion } from "framer-motion";
 import { Download, MessageCircle, QrCode, Volume2 } from "lucide-react";
-import { defaultInvitation, Invitation, palettes, planFeatures, ProductPlan } from "@/lib/invitation-data";
+import { blankInvitation, Invitation, palettes, planFeatures, ProductPlan } from "@/lib/invitation-data";
 import { decodeInvitation, emailInviteLink, encodeInvitation, publishedInviteCode, whatsappInviteLink } from "@/lib/share";
-import { findInvitation, saveInvitation } from "@/lib/storage";
+import { findInvitation } from "@/lib/storage";
 import { normalizeInvitation } from "@/lib/invitation-utils";
 import { InvitationOpening } from "@/components/InvitationOpening";
 import { TemplateStage } from "@/components/TemplateStage";
@@ -17,7 +17,7 @@ export function InvitePage({ slug, published, canEdit = false }: {
   canEdit?: boolean;
   published?: { invitation: Invitation; plan: ProductPlan };
 }) {
-  const [invitation, setInvitation] = useState<Invitation>(published?.invitation ?? defaultInvitation);
+  const [invitation, setInvitation] = useState<Invitation>(published?.invitation ?? blankInvitation);
   const [qr, setQr] = useState("");
   const [loading, setLoading] = useState(!published);
   const [editorView, setEditorView] = useState(false);
@@ -26,6 +26,26 @@ export function InvitePage({ slug, published, canEdit = false }: {
   const [unavailable, setUnavailable] = useState(false);
   const [url, setUrl] = useState("");
   const [musicOn, setMusicOn] = useState(false);
+  const [audioError, setAudioError] = useState(false);
+  const audio = useRef<HTMLAudioElement>(null);
+  const gallery = useRef<HTMLDialogElement>(null);
+  const [photo, setPhoto] = useState(0);
+
+  function openPhoto(index: number) {
+    setPhoto(index);
+    gallery.current?.showModal();
+  }
+
+  async function toggleMusic() {
+    if (!audio.current) return;
+    if (!audio.current.paused) {
+      audio.current.pause();
+      return;
+    }
+    setAudioError(false);
+    try { await audio.current.play(); }
+    catch { setAudioError(true); }
+  }
   const [plan, setPlan] = useState<ProductPlan>(published?.plan ?? "premium");
   const palette = palettes[invitation.palette as keyof typeof palettes] ?? palettes.champagne;
   const features = planFeatures[plan];
@@ -65,17 +85,12 @@ export function InvitePage({ slug, published, canEdit = false }: {
       setUnavailable(true);
       return;
     }
-    const decoded = decodeInvitation(payload, isLocalSnapshot ? found : defaultInvitation);
+    const decoded = decodeInvitation(payload, isLocalSnapshot ? found : blankInvitation);
     if (!decoded) {
       setUnavailable(true);
       return;
     }
     const shared = normalizeInvitation(decoded);
-    if (found && isLocalSnapshot && !showEditor && !found.id.startsWith("demo")) {
-      try {
-        saveInvitation({ ...found, visits: (found.visits || 0) + 1 });
-      } catch { /* The invite remains viewable when local storage is full. */ }
-    }
     setInvitation({ ...shared, slug });
     setUnavailable(false);
   }, [slug, published, canEdit]);
@@ -122,7 +137,7 @@ export function InvitePage({ slug, published, canEdit = false }: {
         <section className="grid min-h-screen place-items-center px-5 text-center">
           <div className="max-w-md rounded-[32px] border p-8 shadow-soft-xl" style={{ borderColor: `${palette.accent}33`, background: `${palette.bg}dd` }}>
             <p className="text-sm uppercase tracking-[.22em]" style={{ color: palette.accent }}>Invito non disponibile</p>
-            <h1 className="mt-3 font-editorial text-5xl leading-none">Questo link non e piu attivo.</h1>
+            <h1 className="mt-3 font-editorial text-5xl leading-none">Questo link non è più attivo.</h1>
             <p className="mt-5 leading-7 opacity-70">L&apos;invito potrebbe essere stato eliminato o il link potrebbe non essere completo. Chiedi agli organizzatori un nuovo QR o un nuovo link.</p>
           </div>
         </section>
@@ -132,7 +147,9 @@ export function InvitePage({ slug, published, canEdit = false }: {
         <InvitationOpening key="opening" invitation={invitation} onOpen={() => setOpened(true)} />
       ) : (
       <div key="invitation">
-      {features.music && invitation.music && musicOn && <audio src={invitation.music} autoPlay loop />}
+      {features.music && invitation.music && <audio ref={audio} src={invitation.music} preload="none" loop
+        onPlaying={() => setMusicOn(true)} onPause={() => setMusicOn(false)} onWaiting={() => setMusicOn(false)}
+        onError={() => { setMusicOn(false); setAudioError(true); }} />}
       <TemplateStage invitation={invitation} plan={plan} showQr={editorView} />
 
       <section className="mx-auto max-w-5xl px-5 pb-10 sm:px-8">
@@ -167,22 +184,20 @@ export function InvitePage({ slug, published, canEdit = false }: {
         )}
 
         {invitation.images.length > 0 && (
-        <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
-          {(invitation.images.length ? invitation.images : []).map((image, index) => (
-            <motion.img
-              key={image.slice(0, 80) + index}
-              className="h-72 w-full rounded-[28px] object-cover shadow-soft-xl"
-              src={image}
-              alt=""
-              onError={(event) => { event.currentTarget.style.display = "none"; }}
-              initial={{ opacity: 0, y: 22 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: index * 0.06 }}
-            />
-          ))}
-        </div>
-
+          <section aria-label="Foto dell’evento" className="mt-6 border-t pt-5" style={{ borderColor: `${palette.accent}40` }}>
+            <button type="button" className="min-h-11 underline underline-offset-4" onClick={() => openPhoto(0)}>Apri foto di copertina</button>
+            {invitation.images.length > 1 && <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+              {invitation.images.slice(1).map((image, index) => (
+                <button key={`${index}-${image.slice(0, 40)}`} type="button" aria-label={`Apri foto ${index + 2}`} onClick={() => openPhoto(index + 1)}>
+                  <img className="aspect-[4/3] w-full rounded-xl object-cover" src={image} alt="" loading="lazy" />
+                </button>
+              ))}
+            </div>}
+            <dialog ref={gallery} aria-label={`Foto ${photo + 1} di ${invitation.images.length}`} className="m-auto w-auto max-w-[96vw] bg-[#15151b] p-3 text-white backdrop:bg-black/85">
+              <form method="dialog" className="flex justify-end"><button className="min-h-11 px-4" autoFocus>Chiudi foto</button></form>
+              {invitation.images[photo] && <img src={invitation.images[photo]} alt={`Foto ${photo + 1} dell’evento`} className="max-h-[78dvh] max-w-full object-contain" />}
+            </dialog>
+          </section>
         )}
 
         {invitation.video && (
@@ -192,10 +207,11 @@ export function InvitePage({ slug, published, canEdit = false }: {
         )}
 
         {features.music && invitation.music && (
-          <button onClick={() => setMusicOn((value) => !value)} className="fixed bottom-4 left-1/2 z-30 -translate-x-1/2 rounded-full border px-4 py-3 text-sm shadow-soft-xl backdrop-blur-xl" style={{ borderColor: `${palette.accent}33`, background: `${palette.bg}dd` }}>
-            <span className="inline-flex items-center gap-2"><Volume2 size={16} /> {musicOn ? "Musica attiva" : "Avvia musica"}</span>
+          <button type="button" aria-pressed={musicOn} onClick={toggleMusic} className="mt-6 min-h-11 rounded-full border px-4 py-3 text-sm" style={{ borderColor: `${palette.accent}33`, background: `${palette.bg}dd` }}>
+            <span className="inline-flex items-center gap-2"><Volume2 size={16} /> {musicOn ? "Metti in pausa la musica" : "Avvia musica"}</span>
           </button>
         )}
+        {audioError && <p role="status" className="mt-2 text-sm">La musica non è disponibile. Puoi riprovare.</p>}
       </section>
       </div>
       )}

@@ -5,6 +5,7 @@ const path = require("node:path");
 const ts = require("typescript");
 
 const records = new Map();
+let shareSession;
 const blob = {
   async put(key, body, options) {
     assert.equal(options.access, "private");
@@ -27,6 +28,11 @@ function load(relative, visited = new Map()) {
   }).outputText;
   const resolve = (name) => {
     if (name === "@vercel/blob") return blob;
+    if (name === "next/headers") return {cookies: () => ({ get: () => shareSession && {value: "test-session"} })};
+    if (name === "@/lib/protected-access") return {
+      ACCESS_COOKIE_NAME: "test", verifySessionCookie: async () => shareSession,
+      toolAccessUnavailable: () => Response.json({}, {status:503})
+    };
     if (name === "react") return { cache: (callback) => callback };
     if (name.startsWith("@/")) return load(name.slice(2), visited);
     return require(name);
@@ -91,6 +97,7 @@ test("a second instance resolves a private Blob record into public guest media r
 });
 
 test("upload route caps a streamed body and returns controlled storage errors", async () => {
+  shareSession = {ok:true};
   const upload = load("app/api/share/route");
   const routeRequest = (body) => new Request("http://localhost/api/share", {
     method: "POST", headers: { "content-type": "application/json" }, body
@@ -103,5 +110,59 @@ test("upload route caps a streamed body and returns controlled storage errors", 
     assert.equal((await upload.POST(routeRequest(JSON.stringify({ payload: invite, plan: "premium" })))).status, 503);
   } finally {
     blob.put = realPut;
+  }
+});
+
+test('legacy text links preserve supplied details and do not inherit demo fields', () => {
+  const {decodeInvitation} = load('lib/share');
+  const {normalizeInvitation} = load('lib/invitation-utils');
+  const payload = (value) => Buffer.from(JSON.stringify(value)).toString('base64url');
+  const empty = normalizeInvitation(decodeInvitation(payload({names: 'Anna Maria & Luca'})));
+  for (const key of ['date', 'time', 'place', 'description', 'dressCode', 'whatsapp']) assert.equal(empty[key], '', key);
+  const complete = normalizeInvitation(decodeInvitation(payload({names: 'Anna Maria & Luca', place: 'Villa Ada', date: '2027-05-01', time: '13:10'})));
+  assert.equal(complete.place, 'Villa Ada');
+  assert.equal(complete.time, '13:10');
+});
+
+test('WhatsApp handles national Italian, explicit international and existing link formats', () => {
+  const {cleanWhatsApp} = load('lib/invitation-utils');
+  for (const [input, expected] of [
+    ['333 123 4567', '393331234567'], ['06 1234 5678', '390612345678'], ['0039 (06) 12345678', '390612345678'],
+    ['+44 20 7946 0958', '442079460958'], ['0044 20 7946 0958', '442079460958'], ['393331234567','393331234567'],
+    ['442079460958', '442079460958'], ['12',''], ['+39 04 ext 123456','']
+  ]) assert.equal(cleanWhatsApp(input), expected, input);
+});
+
+test('Rome countdown handles winter, summer, today, previous day and daylight saving boundaries', () => {
+  const {eventTiming, safeDate} = load('lib/event-time');
+  for (const [date, time, now, phase, remaining] of [
+    ['2027-01-08','17:30','2027-01-08T15:30Z','future',3600000],
+    ['2027-07-08','17:30','2027-07-08T14:30Z','future',3600000],
+    ['2027-07-08','17:30','2027-07-08T15:35Z','today'],
+    ['2027-07-08','17:30','2027-07-08T22:01Z','past'],
+    ['2027-03-28','02:30','2027-03-28T00:00Z','unset'],
+    ['2027-10-31','02:30','2027-10-31T00:00Z','future',1800000]
+  ]) assert.deepEqual(eventTiming(date,time,Date.parse(now)), remaining === undefined ? {phase} : {phase,remaining}, date);
+  assert.equal(safeDate('2027-02-29'), '');
+});
+
+test('calendar export converts Rome time to UTC and supports all-day events', () => {
+  const {calendarFile} = load('lib/event-time');
+  const event = {date:'2027-07-08', time:'17:30', names:'Giorgio, Anna', place:'Via Roma\nMilano', slug:'giorgio-anna'};
+  const ics = calendarFile(event, Date.parse('2027-01-01T10:00Z'));
+  assert.match(ics, /DTSTART:20270708T153000Z\r\n/);
+  assert.ok(ics.includes('SUMMARY:Giorgio\\, Anna\r\n'));
+  assert.ok(ics.includes('LOCATION:Via Roma\\nMilano\r\n'));
+  assert.match(calendarFile({...event,time:''}), /DTSTART;VALUE=DATE:20270708\r\n/);
+});
+
+
+test('publishing rejects anonymous and invalid sessions regardless of requested plan', async () => {
+  const {POST} = load('app/api/share/route');
+  for (const [session, status] of [[undefined,401],[{ok:false,reason:'grant_denied'},401],[{ok:false,reason:'grant_unavailable'},503]]) {
+    shareSession = session;
+    const request = new Request('http://invitation.test/api/share?p=premium', {method:'POST', body:'invalid request body'});
+    assert.equal((await POST(request)).status, status);
+    assert.equal(request.bodyUsed, false);
   }
 });
