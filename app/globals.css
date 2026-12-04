@@ -179,6 +179,10 @@ select {
   .guest-paper[data-template-align="left"] .guest-front .guest-ornament { margin-inline-start: 0; }
 }
 
+/* Let the browser chrome change the viewport without leaving a scrollable strip. */
+body:has(.ceremony-viewport) { min-height: 0; }
+.ceremony-viewport { min-height: 100vh; min-height: 100dvh; }
+
 /* The decoration and the hit target are separate layers. */
 .ceremony-screen {
   position: relative;

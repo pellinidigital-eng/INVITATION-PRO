@@ -127,9 +127,10 @@ export function InvitePage({ slug, published, canEdit = false }: {
 
   if (loading) return <main className="min-h-screen" aria-busy="true" style={{ background: palette.bg }} />;
   const hasOpening = features.premiumAnimations && invitation.opening && invitation.opening !== "direct";
+  const immersive = !unavailable && !editorView && !opened && hasOpening && invitation.opening === "envelope";
 
   return (
-    <main className="relative min-h-screen" style={{ background: palette.bg, color: palette.ink }}>
+    <main className={immersive ? "ceremony-viewport relative" : "relative min-h-screen"} style={{ background: palette.bg, color: palette.ink }}>
       {editorView && (
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-black/10 bg-white px-4 py-3 text-sm text-[#15151b] sm:px-8">
           <a className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4" href={`/?edit=${encodeURIComponent(slug)}&p=${plan}`}>← Modifica invito</a>

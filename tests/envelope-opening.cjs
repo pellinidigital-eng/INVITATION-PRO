@@ -41,6 +41,7 @@ async function main() {
     const screen = await page.locator('.ceremony-screen').boundingBox();
     const viewport = await page.evaluate(() => ({width:innerWidth,height:innerHeight}));
     assert.ok(Math.abs(screen.width - viewport.width) <= 1, JSON.stringify({screen,viewport}));
+    assert.ok(Math.abs((await page.evaluate(() => document.documentElement.scrollHeight)) - viewport.height) <= 1);
     assert.ok(Math.abs(screen.height - viewport.height) <= 1, JSON.stringify({screen,viewport}));
     await tapSeal(page);
     const card = page.locator('.ceremony-card');
