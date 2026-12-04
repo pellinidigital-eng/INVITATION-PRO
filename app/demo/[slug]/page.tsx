@@ -9,18 +9,24 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false }
 };
 
+const photoDemo = "mario-giulia-foto";
+
 export function generateStaticParams() {
-  return demoInvitations.map(({ slug }) => ({ slug }));
+  return [...demoInvitations.map(({ slug }) => ({ slug })), { slug: photoDemo }];
 }
 
 export default function Page({ params }: { params: { slug: string } }) {
-  const demo = demoInvitations.find(({ slug }) => slug === params.slug);
+  const withPhotos = params.slug === photoDemo;
+  const demo = demoInvitations.find(({ slug }) => slug === (withPhotos ? "mario-giulia" : params.slug));
   if (!demo) notFound();
 
   const invitation = {
     ...demo,
+    slug: params.slug,
+    font: "Coordinato all’evento",
+    images: withPhotos ? ["/demo/villa-garden.webp", "/demo/villa-detail.webp"] : [],
     whatsapp: ""
   };
 
-  return <InvitePage slug={demo.slug} published={{ invitation, plan: "premium" }} />;
+  return <InvitePage slug={invitation.slug} published={{ invitation, plan: "premium" }} />;
 }

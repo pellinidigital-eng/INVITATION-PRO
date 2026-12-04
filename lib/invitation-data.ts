@@ -503,6 +503,7 @@ export const blankInvitation: Invitation = {
   ...defaultInvitation,
   slug: "nuovo-invito",
   names: "",
+  font: "Coordinato all’evento",
   date: "",
   time: "",
   place: "",

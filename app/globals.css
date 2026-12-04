@@ -61,3 +61,124 @@ select {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+/* The guest invitation follows the type and paper of the envelope insert. */
+.guest-paper {
+  position: relative;
+  isolation: isolate;
+  max-width: 67rem;
+  min-width: 0;
+  margin-inline: auto;
+  padding: clamp(1.1rem, 3.5vw, 2.8rem) clamp(1.1rem, 6vw, 5rem) clamp(2.4rem, 7vw, 5rem);
+  color: var(--guest-ink);
+  background-color: var(--guest-paper);
+  background-image: repeating-linear-gradient(123deg, transparent 0 4px, var(--paper-fiber) 5px 6px);
+  text-align: center;
+  font-family: "Cormorant Garamond", Georgia, serif;
+}
+
+.guest-paper::before {
+  content: "";
+  position: absolute;
+  inset: .5rem;
+  z-index: -1;
+  border: 1px solid var(--paper-border);
+  box-shadow: inset 0 0 0 .22rem var(--guest-paper), inset 0 0 0 .28rem var(--paper-fine-border);
+  pointer-events: none;
+}
+
+.guest-front {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: clamp(.85rem, 3vw, 2rem);
+  padding-block: clamp(1.4rem, 5vw, 4rem) clamp(1.6rem, 6vw, 4rem);
+  background: radial-gradient(ellipse at 50% 30%, var(--guest-soft), transparent 68%);
+  isolation: isolate;
+}
+
+.guest-front::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--guest-template);
+  opacity: .14;
+  mask-image: radial-gradient(ellipse at top, #000 8%, transparent 76%);
+  pointer-events: none;
+}
+
+.guest-front__copy { min-width: 0; width: min(100%, 44rem); }
+.guest-logo { max-width: 7rem; max-height: 4.5rem; margin: 0 auto .8rem; object-fit: contain; }
+.guest-kicker,
+.guest-detail dt,
+.guest-countdown dt {
+  font: 600 .68rem/1.5 "DM Sans", sans-serif;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+}
+.guest-front .guest-kicker { margin-top: 1.15rem; }
+.guest-signature { font-family: var(--guest-signature); font-weight: var(--guest-signature-weight); overflow-wrap: anywhere; }
+.guest-name { margin: .55rem auto 0; padding: 0 .12em .12em; font-size: calc(clamp(3.1rem, 9.2vw, 7.25rem) * var(--guest-title-size)); line-height: 1.03; text-wrap: balance; }
+.guest-writing, .guest-description, .guest-story p { max-width: 35rem; margin: .65rem auto 0; font-size: clamp(1.2rem, 3.7vw, 1.55rem); line-height: 1.32; text-wrap: pretty; overflow-wrap: anywhere; }
+.guest-writing { font-style: italic; }
+
+.guest-ornament { display: flex; align-items: center; justify-content: center; gap: .75rem; width: min(100%, 17rem); min-height: 1.75rem; margin-inline: auto; color: var(--guest-accent); }
+.guest-ornament span { font-size: 1.55rem; line-height: 1; }
+.guest-ornament::before, .guest-ornament::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, transparent, currentColor); }
+.guest-ornament::after { transform: scaleX(-1); }
+[data-event-motif="botanical"] .guest-front .guest-ornament span { font-size: 2rem; }
+[data-event-motif="confetti"] .guest-ornament::before, [data-event-motif="confetti"] .guest-ornament::after { height: 3px; background: radial-gradient(circle, currentColor 1.2px, transparent 1.5px) 0 center / 10px 3px; }
+[data-event-motif="starlight"] .guest-ornament { color: var(--guest-accent-secondary); }
+[data-event-motif="geometric"] .guest-ornament { gap: .35rem; }
+
+.guest-cover { width: min(100%, 32rem); padding: .36rem; border: 1px solid var(--paper-frame); }
+.guest-cover img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: var(--guest-soft); }
+.guest-cover__button { display: block; position: relative; width: 100%; }
+.guest-cover__button span { position: absolute; right: .6rem; bottom: .6rem; display: grid; width: 2.35rem; height: 2.35rem; place-items: center; background: var(--guest-paper); color: var(--guest-ink); }
+.guest-artwork { max-height: 14rem; width: min(100%, 28rem); object-fit: contain; }
+.guest-artwork[data-position="top"] { grid-row: 1; }
+.guest-section { width: min(100%, 48rem); margin: 0 auto; padding-block: clamp(1.25rem, 5vw, 3.35rem); }
+.guest-story { white-space: pre-wrap; }
+.guest-story h2 { margin-top: .75rem; font-size: 2rem; }
+.guest-details__list { display: grid; justify-items: stretch; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: 1.35rem 1rem; margin: 1.3rem 0 0; }
+.guest-detail dd { margin: .25rem auto 0; font-size: clamp(1.2rem, 4.4vw, 1.7rem); line-height: 1.15; text-wrap: balance; overflow-wrap: anywhere; }
+.guest-detail dd:has(.guest-action) { margin-top: .42rem; }
+.guest-hour { display: block; margin-top: .2rem; font-size: .85em; font-style: italic; }
+.guest-map-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: .35rem; }
+.guest-action { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; gap: .35rem; padding: .25rem .4rem; color: var(--guest-ink); font: 500 .78rem/1.2 "DM Sans", sans-serif; text-decoration: underline; text-underline-offset: .26rem; cursor: pointer; }
+.guest-action:focus-visible, .guest-cover__button:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+.guest-map:not([hidden]) { margin-top: 1rem; border: 1px solid var(--guest-accent); padding: .25rem; }
+.guest-map iframe { display: block; width: 100%; height: 12rem; }
+.guest-countdown { margin: clamp(1.3rem, 4vw, 2.5rem) auto 0; width: min(100%, 25rem); }
+.guest-countdown dl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: .6rem 0 0; }
+.guest-countdown dl > div { display: flex; min-width: 0; flex-direction: column-reverse; gap: .1rem; }
+.guest-countdown dl > div + div { border-inline-start: 1px solid var(--paper-divider); }
+.guest-countdown dd { font-size: clamp(1.65rem, 7vw, 3.15rem); line-height: 1; font-variant-numeric: lining-nums tabular-nums; }
+.guest-countdown dt { font-size: .56rem; letter-spacing: .08em; }
+.guest-farewell { padding-bottom: .3rem; }
+.guest-farewell p { margin: .8rem auto 0; max-width: 32rem; font-size: clamp(1.05rem, 4vw, 1.5rem); }
+.guest-farewell .guest-farewell__name { margin-top: .35rem; font-size: clamp(1.85rem, 6vw, 3.2rem); line-height: 1.15; }
+.guest-action--rsvp { margin-top: .65rem; padding-inline: .85rem; border: 1px solid var(--guest-accent); background: var(--guest-soft); text-decoration: none; }
+.guest-watermark { margin-top: 1rem; font: 400 .72rem/1.35 "DM Sans", sans-serif; }
+.guest-paper--compact { padding: .85rem 1.05rem 1.35rem; }
+.guest-paper--compact .guest-name { font-size: calc(clamp(2.4rem, 8vw, 3.7rem) * var(--guest-title-size)); }
+.guest-paper--compact .guest-front { padding-block: 1.3rem; gap: .8rem; }
+.guest-paper--compact .guest-cover { width: min(100%, 17rem); }
+.guest-paper--compact .guest-details__list { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .35rem; }
+.guest-paper--compact .guest-detail dd { font-size: 1rem; }
+
+@media (min-width: 720px) {
+  .guest-paper:not(.guest-paper--compact)::before { inset: .95rem; }
+  .guest-paper:not(.guest-paper--compact) .guest-front:has(.guest-cover) { grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); align-items: center; }
+  .guest-paper:not(.guest-paper--compact) .guest-front:has(.guest-cover) .guest-name { font-size: calc(clamp(3.2rem, 6.2vw, 6.8rem) * var(--guest-title-size)); }
+  .guest-paper:not(.guest-paper--compact) .guest-front:has(.guest-cover) .guest-cover img { aspect-ratio: 4 / 5; }
+  .guest-paper[data-template-align="left"] .guest-front__copy { text-align: start; }
+  .guest-paper[data-template-align="left"] .guest-front .guest-ornament { margin-inline-start: 0; }
+}
+
+.ceremony-wax { filter: drop-shadow(0 6px 5px #27101a60); }
+.ceremony-wax__body { position: absolute; inset: 0; border-radius: 47% 53% 45% 55% / 56% 43% 57% 44%; background: var(--wax-color); }
+.ceremony-wax__body::before, .ceremony-wax__body::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.ceremony-wax__body::before { background: radial-gradient(ellipse at 27% 19%, #ffd1ab75, transparent 38%), radial-gradient(ellipse at 67% 72%, #2d101780, transparent 59%), repeating-radial-gradient(ellipse at 38% 38%, transparent 0 1.5px, #fff1 2px 2.75px); box-shadow: inset 1px 3px 4px #ffe3b58a, inset -2px -3px 4px #351324cf; }
+.ceremony-wax__body::after { inset: 4px 3px 3px 5px; border: 1px solid #ffc49345; border-radius: 52% 48% 49% 51% / 51% 47% 53% 49%; box-shadow: inset 0 0 4px #301121a0; }

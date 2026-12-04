@@ -67,8 +67,8 @@ const FILE_LIMITS = {
 
 function editableInvitation(invitation: Invitation) {
   if (!invitation.id.startsWith("demo")) return invitation;
-  const { eventType, template, opening, palette, font, style, tone } = invitation;
-  return { ...blankInvitation, eventType, template, opening, palette, font, style, tone };
+  const { eventType, template, opening, palette, style, tone } = invitation;
+  return { ...blankInvitation, eventType, template, opening, palette, style, tone };
 }
 
 export function StudioApp() {

@@ -166,3 +166,15 @@ test('publishing rejects anonymous and invalid sessions regardless of requested 
     assert.equal(request.bodyUsed, false);
   }
 });
+
+test('guest styling keeps the 33 template catalog and honors organizer fonts', () => {
+  const {templates} = load('lib/invitation-data');
+  const {guestDesign, guestHeadlineFont} = load('lib/guest-design');
+  assert.equal(new Set(templates.map(({id}) => id)).size, 33);
+  const event = {eventType:'matrimonio',template:'lumiere',font:'Coordinato all’evento'};
+  assert.equal(guestHeadlineFont(event).name, 'Great Vibes');
+  assert.equal(guestHeadlineFont({...event,font:'Editorial serif'}).name, 'Editorial serif');
+  assert.equal(guestHeadlineFont({...event,eventType:'compleanno'}).name, 'Dancing Script');
+  assert.equal(guestDesign({...event,eventType:'baby-shower',template:'arcobaleno'}).label, 'Baby shower');
+  assert.equal(guestDesign({...event,eventType:'baby-shower',template:'mongolfiera-rosa-celeste'}).label, 'Gender reveal');
+});

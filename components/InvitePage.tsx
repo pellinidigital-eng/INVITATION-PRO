@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Download, MessageCircle, QrCode, Volume2 } from "lucide-react";
 import { blankInvitation, Invitation, palettes, planFeatures, ProductPlan } from "@/lib/invitation-data";
 import { decodeInvitation, emailInviteLink, encodeInvitation, publishedInviteCode, whatsappInviteLink } from "@/lib/share";
@@ -23,6 +23,8 @@ export function InvitePage({ slug, published, canEdit = false }: {
   const [editorView, setEditorView] = useState(false);
   const [shortLinkUnavailable, setShortLinkUnavailable] = useState(false);
   const [opened, setOpened] = useState(false);
+  const reducedMotion = useReducedMotion();
+  const invitationContent = useRef<HTMLDivElement>(null);
   const [unavailable, setUnavailable] = useState(false);
   const [url, setUrl] = useState("");
   const [musicOn, setMusicOn] = useState(false);
@@ -105,6 +107,10 @@ export function InvitePage({ slug, published, canEdit = false }: {
     }).then(setQr).catch(() => setQr(""));
   }, [url, palette.ink, editorView]);
 
+  useEffect(() => {
+    if (opened) invitationContent.current?.querySelector("h1")?.focus({ preventScroll: true });
+  }, [opened]);
+
   async function downloadQr() {
     if (!url) return;
     if (!features.qrDownload) return;
@@ -124,7 +130,7 @@ export function InvitePage({ slug, published, canEdit = false }: {
   const hasOpening = features.premiumAnimations && invitation.opening && invitation.opening !== "direct";
 
   return (
-    <main className="min-h-screen" style={{ background: palette.bg, color: palette.ink }}>
+    <main className="relative min-h-screen" style={{ background: palette.bg, color: palette.ink }}>
       {editorView && (
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-black/10 bg-white px-4 py-3 text-sm text-[#15151b] sm:px-8">
           <a className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4" href={`/?edit=${encodeURIComponent(slug)}&p=${plan}`}>← Modifica invito</a>
@@ -142,17 +148,20 @@ export function InvitePage({ slug, published, canEdit = false }: {
           </div>
         </section>
       ) : (
-      <AnimatePresence mode="wait">
+      <AnimatePresence initial={false} mode="popLayout">
       {hasOpening && !opened ? (
-        <InvitationOpening key="opening" invitation={invitation} onOpen={() => setOpened(true)} />
+        <motion.div key="opening" className="w-full" exit={reducedMotion ? undefined : { opacity: 0, scale: 1.035 }} transition={{ duration: 0.45 }}>
+          <InvitationOpening invitation={invitation} onOpen={() => setOpened(true)} />
+        </motion.div>
       ) : (
-      <div key="invitation">
+      <motion.div key="invitation" ref={invitationContent}
+        initial={opened && !reducedMotion ? { opacity: 0, scale: 0.985 } : false}
+        animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.46, ease: "easeOut" }}>
       {features.music && invitation.music && <audio ref={audio} src={invitation.music} preload="none" loop
         onPlaying={() => setMusicOn(true)} onPause={() => setMusicOn(false)} onWaiting={() => setMusicOn(false)}
         onError={() => { setMusicOn(false); setAudioError(true); }} />}
-      <TemplateStage invitation={invitation} plan={plan} showQr={editorView} />
-
-      <section className="mx-auto max-w-5xl px-5 pb-10 sm:px-8">
+      <TemplateStage invitation={invitation} plan={plan} showQr={editorView} onCoverClick={() => openPhoto(0)}>
+      <div className="mx-auto max-w-2xl">
         {editorView && (
           <motion.div id="qr-section" initial={{ opacity: 0, y: 22 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="overflow-hidden rounded-[30px] border" style={{ borderColor: `${palette.accent}33`, background: `${palette.bg}cc` }}>
             <div className="flex items-center justify-between">
@@ -184,12 +193,11 @@ export function InvitePage({ slug, published, canEdit = false }: {
         )}
 
         {invitation.images.length > 0 && (
-          <section aria-label="Foto dell’evento" className="mt-6 border-t pt-5" style={{ borderColor: `${palette.accent}40` }}>
-            <button type="button" className="min-h-11 underline underline-offset-4" onClick={() => openPhoto(0)}>Apri foto di copertina</button>
-            {invitation.images.length > 1 && <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <section aria-label="Foto dell’evento" className={invitation.images.length > 1 ? "mt-4 border-t pt-5" : undefined} style={{ borderColor: `${palette.accent}40` }}>
+            {invitation.images.length > 1 && <div className="flex flex-wrap justify-center gap-3">
               {invitation.images.slice(1).map((image, index) => (
-                <button key={`${index}-${image.slice(0, 40)}`} type="button" aria-label={`Apri foto ${index + 2}`} onClick={() => openPhoto(index + 1)}>
-                  <img className="aspect-[4/3] w-full rounded-xl object-cover" src={image} alt="" loading="lazy" />
+                <button key={`${index}-${image.slice(0, 40)}`} type="button" className="w-[min(100%,12rem)]" aria-label={`Apri foto ${index + 2}`} onClick={() => openPhoto(index + 1)}>
+                  <img className="aspect-[4/3] w-full object-cover" src={image} alt="" loading="lazy" />
                 </button>
               ))}
             </div>}
@@ -212,8 +220,9 @@ export function InvitePage({ slug, published, canEdit = false }: {
           </button>
         )}
         {audioError && <p role="status" className="mt-2 text-sm">La musica non è disponibile. Puoi riprovare.</p>}
-      </section>
       </div>
+      </TemplateStage>
+      </motion.div>
       )}
       </AnimatePresence>
       )}

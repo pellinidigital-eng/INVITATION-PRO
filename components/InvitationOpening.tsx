@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { RotateCw, Sparkles } from "lucide-react";
 import { defaultEnvelopeColor, defaultSealColor, envelopeColorPattern, Invitation, invitationOpenings, openingSpeeds, palettes } from "@/lib/invitation-data";
 
-import { getInvitationFont } from "@/lib/invitation-fonts";
+import { guestHeadlineFont } from "@/lib/guest-design";
+import { safeDate } from "@/lib/event-time";
 
 const envelopeEventIntro: Record<Invitation["eventType"], string> = {
   matrimonio: "Per il matrimonio di",
@@ -36,7 +37,7 @@ export function InvitationOpening({ invitation, compact = false, onOpen }: {
   compact?: boolean;
   onOpen: () => void;
 }) {
-  const font = getInvitationFont(invitation.font);
+  const font = guestHeadlineFont(invitation);
   const palette = palettes[invitation.palette as keyof typeof palettes] ?? palettes.champagne;
   const reducedMotion = useReducedMotion();
   const [opening, setOpening] = useState(false);
@@ -47,7 +48,7 @@ export function InvitationOpening({ invitation, compact = false, onOpen }: {
     ? invitation.envelopeColor : defaultEnvelopeColor;
   const sealColor = invitation.sealColor && envelopeColorPattern.test(invitation.sealColor) ? invitation.sealColor : defaultSealColor;
   const pace = openingSpeeds[invitation.openingSpeed ?? "elegante"] ?? 1;
-  const duration = envelope ? 7.4 * pace : 2.65;
+  const duration = envelope ? 6.4 * pace : 2.65;
   const sealNames = invitation.eventType === "matrimonio"
     ? invitation.names.split(/\s*&\s*|\s+e\s+/iu)
     : [invitation.names];
@@ -63,15 +64,13 @@ export function InvitationOpening({ invitation, compact = false, onOpen }: {
 
   return (
     <motion.section
-      exit={reducedMotion ? undefined : { opacity: 0, scale: 1.012 }}
-      transition={{ duration: 0.55, ease: "easeInOut" }}
-      className={`relative grid place-items-center overflow-hidden px-6 py-12 text-center ${compact ? "min-h-[620px]" : "min-h-[100svh]"}`}
+      className={`relative grid place-items-center overflow-hidden px-6 py-5 text-center ${compact ? "min-h-[470px]" : "min-h-[100svh]"}`}
       style={{ color: palette.ink, background: `radial-gradient(ellipse at 50% 40%, ${palette.bg} 4%, transparent 62%), radial-gradient(ellipse at top right, ${palette.accent}35, transparent 67%), linear-gradient(164deg, ${palette.soft}, ${palette.bg} 76%)` }}
     >
-      <button type="button" disabled={opening} onClick={() => reducedMotion ? onOpen() : setOpening(true)} className="group relative w-full max-w-xl rounded-[32px] px-2 py-8 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
+      <button type="button" disabled={opening} onClick={() => reducedMotion ? onOpen() : setOpening(true)} className="group relative w-full max-w-xl rounded-[32px] px-2 py-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
         <motion.div
           aria-hidden="true"
-          className={`relative mx-auto grid w-full place-items-center ${envelope ? "mb-6 h-[clamp(285px,53svh,420px)] max-w-[245px]" : "mb-9 h-52 max-w-[280px]"}`}
+          className={`relative mx-auto grid w-full place-items-center ${envelope ? "mb-4 h-[clamp(285px,51svh,420px)] max-w-[245px]" : "mb-9 h-52 max-w-[280px]"}`}
           variants={{
             idle: { opacity: 1 },
             reveal: { opacity: [1, 1, 1], scale: [1, 1, 1.018] }
@@ -174,11 +173,12 @@ export function InvitationOpening({ invitation, compact = false, onOpen }: {
                   </div>
                 </motion.div>
               ))}
-              <motion.span className="absolute left-1/2 top-1/2 z-30 grid h-[58px] w-[58px] place-items-center text-[20px]"
-                style={{ x: "-50%", y: "-50%", borderRadius: "47% 53% 51% 49% / 53% 47% 55% 45%", background: `radial-gradient(ellipse at 29% 14%, #fff8 0%, transparent 36%), radial-gradient(circle at 42% 34%, transparent 24%, #170916af 100%), ${sealColor}`, boxShadow: "inset 2px 3px 4px #ffd4aa77, inset -3px -4px 5px #36101a, 1px 6px 10px #32132366", color: "#f7d69e" }}
+              <motion.span className="ceremony-wax absolute left-1/2 top-1/2 z-30 grid h-[62px] w-[60px] place-items-center text-[20px]"
+                style={{ x: "-50%", y: "-50%", color: "#f7d69e" }}
                 animate={opening ? { opacity: [1, 1, 0], scale: [1, 1.08, 0.75], y: ["-50%", "-44%", "-8%"], rotate: [0, -7, 15] } : undefined}
                 transition={{ duration: 0.79 * pace, times: [0, 0.44, 1], ease: "easeInOut" }}>
-                <span data-invitation-seal data-seal-color={sealColor} className="grid h-10 w-10 place-items-center rounded-full border border-[#e6ad8266] text-[16px] tracking-wide"
+                <span className="ceremony-wax__body" style={{ "--wax-color": sealColor } as CSSProperties} />
+                <span data-invitation-seal data-seal-color={sealColor} className="relative grid h-10 w-10 place-items-center rounded-full border border-[#e6ad8266] text-[16px] tracking-wide"
                   style={{ fontFamily: '"Cormorant Garamond", serif', boxShadow: "inset 0 1px 3px #3b102ab0, 0 1px 1px #f0b08488", textShadow: "0 1px 0 #44202f, 0 -1px 0 #ffe6af77" }}>
                   {sealMonogram || "✧"}
                 </span>
@@ -186,15 +186,15 @@ export function InvitationOpening({ invitation, compact = false, onOpen }: {
             </div>
           )}
         </motion.div>
-        <motion.span className="block" animate={envelope && opening ? { opacity: 0 } : undefined} transition={{ duration: 0.35 }}>
+        {(!envelope || !opening) && <span className="block">
           <span className="block break-words text-4xl leading-tight" style={{ fontFamily: font.family, fontWeight: font.weight }}>{invitation.names || "Il tuo evento"}</span>
           <span className="mt-6 inline-flex min-h-11 items-center rounded-full border px-5 text-sm font-semibold group-hover:shadow-md" style={{ borderColor: palette.accent }}>
             {invitationOpenings[mode].action}
           </span>
-        </motion.span>
+        </span>}
       </button>
       {opening && (
-        <button type="button" onClick={onOpen} className="relative z-40 min-h-11 rounded-full border px-4 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
+        <button type="button" onClick={onOpen} className="absolute bottom-[max(1.25rem,env(safe-area-inset-bottom))] z-40 min-h-11 rounded-full border px-4 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
           Vai all’invito
         </button>
       )}
@@ -204,7 +204,8 @@ export function InvitationOpening({ invitation, compact = false, onOpen }: {
 
 function EnvelopeCard({ invitation, pace }: { invitation: Invitation; pace: number }) {
   const palette = palettes[invitation.palette as keyof typeof palettes] ?? palettes.champagne;
-  const date = Date.parse(invitation.date);
+  const date = safeDate(invitation.date);
+  const font = guestHeadlineFont(invitation);
   const names = invitation.names.trim();
   const couple = invitation.eventType === "matrimonio" && names.match(/^(.+)\s+&\s+(.+)$/);
 
@@ -226,8 +227,8 @@ function EnvelopeCard({ invitation, pace }: { invitation: Invitation; pace: numb
           <span className="my-1 text-sm uppercase tracking-[0.18em]" style={{ fontFamily: '"Cormorant Garamond", serif' }}>the</span>
           <span>Date</span>
         </span>
-        {Number.isFinite(date) && (
-          <time dateTime={invitation.date} className="text-sm tracking-wide" style={{ fontFamily: '"Cormorant Garamond", serif' }}>{ceremonyDateFormat.format(date)}</time>
+        {date && (
+          <time dateTime={invitation.date} className="text-sm tracking-wide" style={{ fontFamily: '"Cormorant Garamond", serif' }}>{ceremonyDateFormat.format(new Date(`${date}T12:00:00Z`))}</time>
         )}
       </motion.div>
       <motion.div className="absolute inset-x-4 inset-y-[20%] grid content-center gap-2"
@@ -239,7 +240,7 @@ function EnvelopeCard({ invitation, pace }: { invitation: Invitation; pace: numb
         </span>
         {names && (
           <span className={`break-words leading-none ${names.length > 34 ? "text-[clamp(1.5rem,7vw,2.25rem)]" : "text-[clamp(2rem,9vw,3rem)]"}`}
-            style={{ fontFamily: '"Great Vibes", cursive' }}>
+            style={{ fontFamily: font.family, fontWeight: font.weight }}>
             {couple ? <>{couple[1]}<span className="block text-2xl">&amp;</span>{couple[2]}</> : names}
           </span>
         )}
