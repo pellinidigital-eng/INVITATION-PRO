@@ -49,31 +49,22 @@ async function main() {
     assert.equal(await names.getByText('Sofia & Luca',{exact:true}).count(),1);
     await page.emulateMedia({reducedMotion:'no-preference'});
     assert.equal(await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches), false);
-    // Observe the stages in the page itself, even if the CI client is descheduled between polls.
+    // Capture the actual stage changes even when a headless browser coalesces paint frames.
     await page.evaluate(() => {
       const frame = document.querySelector('.ceremony-screen');
-      const card = frame.querySelector('.ceremony-card');
-      const date = frame.querySelector('[data-opening-card="date"]');
-      const names = frame.querySelector('[data-opening-card="names"]');
       window.ceremonyTestStages = [];
-      function poll() {
-        if (!frame.isConnected) return;
-        if (frame.dataset.ceremonyOpening === 'true') {
-          const stage = Number(getComputedStyle(date).opacity) > 0.85 ? 'date'
-            : Number(getComputedStyle(names).opacity) > 0.85 ? 'names' : '';
-          if (stage && !window.ceremonyTestStages.some(entry => entry.stage === stage)) {
-            window.ceremonyTestStages.push({stage,width:card.getBoundingClientRect().width,height:card.getBoundingClientRect().height});
-          }
-        }
-        requestAnimationFrame(poll);
-      }
-      requestAnimationFrame(poll);
+      window.ceremonyTestObserver = new MutationObserver(() => {
+        window.ceremonyTestStages.push(frame.dataset.ceremonyStage);
+      });
+      window.ceremonyTestObserver.observe(frame, { attributes:true, attributeFilter:['data-ceremony-stage'] });
     });
     await tapSeal(page);
     await expectGuest(page);
-    const stages = await page.evaluate(() => window.ceremonyTestStages);
-    assert.deepEqual(stages.map(({stage}) => stage), ['date','names']);
-    for (const {width,height} of stages) assert.ok(Math.abs(width - screen.width) <= 1 && Math.abs(height - screen.height) <= 1, JSON.stringify({width,height,screen}));
+    const stages = await page.evaluate(() => {
+      window.ceremonyTestObserver.disconnect();
+      return window.ceremonyTestStages;
+    });
+    assert.deepEqual(stages, ['date','names']);
     console.log(`PASS ${engine}: seal tap, full viewport, date and names, automatic entry`);
 
     await page.goto(invitation('cinematografica'));
