@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { defaultEnvelopeColor, defaultSealColor, envelopeColorPattern, type Invitation, palettes } from "@/lib/invitation-data";
 import { safeDate } from "@/lib/event-time";
 import { guestDesign, guestHeadlineFont } from "@/lib/guest-design";
@@ -28,6 +28,13 @@ export function CeremonyEnvelope({ invitation, compact, opening, duration, onSta
   const sealColor = invitation.sealColor && envelopeColorPattern.test(invitation.sealColor) ? invitation.sealColor : defaultSealColor;
   const names = invitation.names.trim();
   const date = safeDate(invitation.date);
+  const [stage, setStage] = useState<"folds" | "date" | "names">("folds");
+  useEffect(() => {
+    if (!opening) return;
+    const first = window.setTimeout(() => setStage(date ? "date" : "names"), duration * 0.4);
+    const last = date ? window.setTimeout(() => setStage("names"), duration * 0.67) : undefined;
+    return () => { window.clearTimeout(first); window.clearTimeout(last); };
+  }, [date, duration, opening]);
   const nameParts = invitation.eventType === "matrimonio" ? names.split(/\s*&\s*|\s+e\s+/iu) : [names];
   const initials = nameParts.slice(0, 2).map(name => name.match(/\p{L}/u)?.[0] ?? "").join("");
   const monogram = cleanSealMonogram(invitation.sealMonogram ?? "") || initials.toLocaleUpperCase("it-IT") || "✧";
@@ -39,7 +46,7 @@ export function CeremonyEnvelope({ invitation, compact, opening, duration, onSta
   } as CSSProperties;
 
   return (
-    <section className={`ceremony-screen ${compact ? "ceremony-screen--compact" : ""}`} style={style} data-ceremony-opening={opening}
+    <section className={`ceremony-screen ${compact ? "ceremony-screen--compact" : ""}`} style={style} data-ceremony-opening={opening} data-ceremony-stage={stage}
       data-opening-speed={invitation.openingSpeed ?? "elegante"} data-envelope-color={envelopeColor} data-ceremony-motif={design.motif}>
       <div className="ceremony-scenery" aria-hidden="true">
         <div className="ceremony-envelope-back" />
@@ -52,7 +59,7 @@ export function CeremonyEnvelope({ invitation, compact, opening, duration, onSta
             <span className="ceremony-card__save">Save the date</span>
             <time dateTime={date}>{dateFormat.format(new Date(`${date}T12:00:00Z`))}</time>
           </div>}
-          <div className="ceremony-card__names" data-opening-card="names" data-has-date={Boolean(date)}>
+          <div className="ceremony-card__names" data-opening-card="names">
             <span className="ceremony-eyebrow">{design.label}</span>
             <span className="ceremony-card__title">{names || "Il tuo evento"}</span>
           </div>

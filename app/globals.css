@@ -299,7 +299,7 @@ body:has(.ceremony-viewport) { min-height: 0; }
 .ceremony-card__ornament { position: absolute; left: 50%; color: var(--paper-edge); transform: translateX(-50%); font-size: clamp(2.5rem, 8vmin, 4.5rem); }
 .ceremony-card__ornament--top { top: max(12%, calc(env(safe-area-inset-top) + 1.25rem)); }
 .ceremony-card__ornament--bottom { bottom: max(12%, calc(env(safe-area-inset-bottom) + 2.8rem)); }
-.ceremony-card__date, .ceremony-card__names { position: absolute; inset: 14% 6%; display: grid; align-content: center; justify-items: center; gap: .75rem; opacity: 0; }
+.ceremony-card__date, .ceremony-card__names { position: absolute; inset: 14% 6%; display: grid; align-content: center; justify-items: center; gap: .75rem; opacity: 0; transform: translateY(.4rem); transition: opacity .32s ease, transform .32s ease; }
 .ceremony-card__save { font: 400 clamp(3.3rem, 13vmin, 7rem)/.98 "Great Vibes", cursive; }
 .ceremony-card time { font: 400 clamp(1.3rem, 5vmin, 2.1rem)/1.2 "Cormorant Garamond", Georgia, serif; }
 .ceremony-eyebrow { font: 600 .7rem/1.4 "DM Sans", sans-serif; text-transform: uppercase; letter-spacing: .18em; }
@@ -312,9 +312,8 @@ body:has(.ceremony-viewport) { min-height: 0; }
 [data-ceremony-opening="true"] .ceremony-fold--bottom { animation: ceremony-bottom var(--ceremony-duration) ease-in-out both; }
 [data-ceremony-opening="true"] .ceremony-light { animation: ceremony-light-up var(--ceremony-duration) ease-in-out both; }
 [data-ceremony-opening="true"] .ceremony-card { animation: ceremony-emerge var(--ceremony-duration) cubic-bezier(.22,.6,.36,1) both; }
-[data-ceremony-opening="true"] .ceremony-card__date { animation: ceremony-date var(--ceremony-duration) ease-in-out both; }
-[data-ceremony-opening="true"] .ceremony-card__names { animation: ceremony-names var(--ceremony-duration) ease-in-out both; }
-[data-ceremony-opening="true"] .ceremony-card__names[data-has-date="false"] { animation-name: ceremony-names-early; }
+[data-ceremony-stage="date"] .ceremony-card__date,
+[data-ceremony-stage="names"] .ceremony-card__names { opacity: 1; transform: translateY(0); }
 @keyframes ceremony-detach {
   0%, 3% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
   7% { transform: translate(-50%, -52%) scale(1.14) rotate(-8deg); opacity: 1; }
@@ -330,9 +329,6 @@ body:has(.ceremony-viewport) { min-height: 0; }
   21% { opacity: 1; transform: translateY(4%) scale(.62); }
   38%, 100% { z-index: 7; opacity: 1; transform: translateY(0) scale(1); }
 }
-@keyframes ceremony-date { 0%, 30% { opacity: 0; transform: translateY(8px); } 40%, 54% { opacity: 1; transform: translateY(0); } 62%,100% { opacity: 0; transform: translateY(-8px); } }
-@keyframes ceremony-names { 0%, 59% { opacity: 0; transform: translateY(8px); } 71%, 100% { opacity: 1; transform: translateY(0); } }
-@keyframes ceremony-names-early { 0%, 30% { opacity: 0; transform: translateY(8px); } 42%, 100% { opacity: 1; transform: translateY(0); } }
 @media (min-width: 680px) and (hover: hover) {
   .ceremony-screen:not(.ceremony-screen--compact) { width: min(100%, 37rem, 69vh); width: min(100%, 37rem, 69dvh); }
 }
