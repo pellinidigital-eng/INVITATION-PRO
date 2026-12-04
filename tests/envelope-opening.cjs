@@ -43,17 +43,37 @@ async function main() {
     assert.ok(Math.abs(screen.width - viewport.width) <= 1, JSON.stringify({screen,viewport}));
     assert.ok(Math.abs((await page.evaluate(() => document.documentElement.scrollHeight)) - viewport.height) <= 1);
     assert.ok(Math.abs(screen.height - viewport.height) <= 1, JSON.stringify({screen,viewport}));
-    await tapSeal(page);
-    const card = page.locator('.ceremony-card');
     const date = page.locator('[data-opening-card="date"]');
     const names = page.locator('[data-opening-card="names"]');
-    await page.waitForFunction(() => Number(getComputedStyle(document.querySelector('[data-opening-card="date"]')).opacity) > 0.9);
     assert.match(await date.innerText(), /8 luglio 2027/);
-    await page.waitForFunction(() => Number(getComputedStyle(document.querySelector('[data-opening-card="names"]')).opacity) > 0.9);
     assert.equal(await names.getByText('Sofia & Luca',{exact:true}).count(),1);
-    const cardSize = await card.boundingBox();
-    assert.ok(Math.abs(cardSize.width - screen.width) <= 1 && Math.abs(cardSize.height - screen.height) <= 1, JSON.stringify({cardSize,screen}));
+    await page.emulateMedia({reducedMotion:'no-preference'});
+    assert.equal(await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches), false);
+    // Observe the stages in the page itself, even if the CI client is descheduled between polls.
+    await page.evaluate(() => {
+      const frame = document.querySelector('.ceremony-screen');
+      const card = frame.querySelector('.ceremony-card');
+      const date = frame.querySelector('[data-opening-card="date"]');
+      const names = frame.querySelector('[data-opening-card="names"]');
+      window.ceremonyTestStages = [];
+      function poll() {
+        if (!frame.isConnected) return;
+        if (frame.dataset.ceremonyOpening === 'true') {
+          const stage = Number(getComputedStyle(date).opacity) > 0.85 ? 'date'
+            : Number(getComputedStyle(names).opacity) > 0.85 ? 'names' : '';
+          if (stage && !window.ceremonyTestStages.some(entry => entry.stage === stage)) {
+            window.ceremonyTestStages.push({stage,width:card.getBoundingClientRect().width,height:card.getBoundingClientRect().height});
+          }
+        }
+        requestAnimationFrame(poll);
+      }
+      requestAnimationFrame(poll);
+    });
+    await tapSeal(page);
     await expectGuest(page);
+    const stages = await page.evaluate(() => window.ceremonyTestStages);
+    assert.deepEqual(stages.map(({stage}) => stage), ['date','names']);
+    for (const {width,height} of stages) assert.ok(Math.abs(width - screen.width) <= 1 && Math.abs(height - screen.height) <= 1, JSON.stringify({width,height,screen}));
     console.log(`PASS ${engine}: seal tap, full viewport, date and names, automatic entry`);
 
     await page.goto(invitation('cinematografica'));

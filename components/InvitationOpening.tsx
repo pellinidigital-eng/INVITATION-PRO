@@ -35,7 +35,7 @@ export function InvitationOpening({ invitation, compact = false, onOpen }: {
 
   function start() {
     if (deadline.current !== undefined || finished.current) return;
-    if (reducedMotion || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       finish();
       return;
     }
