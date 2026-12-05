@@ -4,14 +4,16 @@ import { useEffect, useState, type FormEvent } from "react";
 import { shareCodePattern } from "@/lib/share";
 import { emptyRsvp, rsvpCsv, type RsvpAnswer, type RsvpSettings } from "@/lib/rsvp-values";
 
-export function OrganizerRsvp({ code }: { code?:string }) {
+export function OrganizerRsvp({ code, nextEnabled, onNextEnabled }: { code?:string; nextEnabled:boolean; onNextEnabled:(enabled:boolean)=>void }) {
   const [selected,setSelected] = useState("");
   const [input,setInput] = useState("");
   const active = selected || code;
   const [invalid,setInvalid] = useState(false);
   return <section className="space-y-3 rounded-[26px] border border-black/10 bg-white p-4" aria-label="Gestione risposte">
     <h2 className="font-semibold">Conferme di partecipazione</h2>
-    {active ? <RsvpPanel key={active} code={active} /> : <p className="text-sm">Genera un link breve per attivare e gestire le risposte.</p>}
+    <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={nextEnabled}
+      onChange={event => onNextEnabled(event.target.checked)} /> Attiva RSVP sui nuovi link brevi</label>
+    {active ? <RsvpPanel key={active} code={active} /> : <p className="text-sm">Genera un link breve per raccogliere e gestire le risposte. Il link testuale non raccoglie conferme.</p>}
     <details className="text-sm">
       <summary>Gestisci le risposte di un altro link</summary>
       <form className="rsvp-fields" onSubmit={event => {

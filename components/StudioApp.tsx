@@ -567,7 +567,8 @@ export function StudioApp() {
         </aside>
 
         <section className="space-y-4">
-          <OrganizerRsvp key={active.id} code={active.publishedLink?.code} />
+          <OrganizerRsvp key={active.id} code={active.publishedLink?.code}
+            nextEnabled={active.rsvpDefault !== "off"} onNextEnabled={enabled => update({ rsvpDefault: enabled ? "on" : "off" })} />
           {plan === "premium" && active.eventType === "compleanno" && <BirthdayConfigurator invitation={active} update={update} readMedia={(event, slot) => readFiles(event, slot)} />}
           <Panel title="Personalizzazione contenuti" icon={<FileText size={17} />}>
             <div className="grid gap-3 sm:grid-cols-2">

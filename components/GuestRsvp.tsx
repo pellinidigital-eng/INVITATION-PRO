@@ -1,12 +1,12 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { acceptsResponses, type RsvpAnswer, type RsvpSettings } from "@/lib/rsvp-values";
+import { acceptsResponses, parseRsvpAnswer, type RsvpAnswer, type RsvpSettings } from "@/lib/rsvp-values";
 
 const blank: RsvpAnswer = { name:"", attending:true, adults:1, children:0, notes:"" };
 const newKey = () => Array.from(crypto.getRandomValues(new Uint8Array(24)), byte => byte.toString(16).padStart(2,"0")).join("");
 
-export function GuestRsvp({ code, settings, whatsappUrl }: { code:string; settings:RsvpSettings; whatsappUrl?:string }) {
+export function GuestRsvp({ code, settings, demo = false, whatsappUrl }: { code:string; settings:RsvpSettings; demo?:boolean; whatsappUrl?:string }) {
   const [answer,setAnswer] = useState(blank);
   const [key,setKey] = useState("");
   const [saved,setSaved] = useState(false);
@@ -26,6 +26,20 @@ export function GuestRsvp({ code, settings, whatsappUrl }: { code:string; settin
     setBusy(true);
     setMessage("");
     try {
+      if (demo) {
+        const slot = `invitation-pro:rsvp-demo:v1:${code}:${secret}`;
+        if (action === "load") {
+          const prior = parseRsvpAnswer(JSON.parse(sessionStorage.getItem(slot) ?? "null"));
+          if (!prior) throw new Error("Nessuna risposta di prova con questo codice in questa scheda.");
+          setAnswer(prior); setSaved(false); setMessage("Risposta di prova caricata.");
+        } else {
+          const valid = parseRsvpAnswer(answer);
+          if (!valid) throw new Error("Controlla il nome e il numero di partecipanti.");
+          sessionStorage.setItem(slot, JSON.stringify(valid));
+          setSaved(true); setMessage("Risposta di prova salvata solo in questa scheda.");
+        }
+        return;
+      }
       const result = await fetch(`/api/rsvp/${code}`,{
         method:"POST", headers:{ "Content-Type":"application/json" },
         body:JSON.stringify({ action,key:secret,answer,website:form?.get("website") })
@@ -46,11 +60,12 @@ export function GuestRsvp({ code, settings, whatsappUrl }: { code:string; settin
 
   return <section className="guest-section guest-rsvp" aria-labelledby="titolo-rsvp">
     <h2 id="titolo-rsvp">Parteciperai?</h2>
+    {demo && <p className="rsvp-demo-notice">Modalità demo. Usa dati fittizi: la risposta resta solo in questa scheda e non viene inviata.</p>}
     {settings.deadline && <p>Rispondi entro il <time dateTime={settings.deadline}>{settings.deadline.split("-").reverse().join("/")}</time>.</p>}
     {open ? <>
-      <p>I dati della risposta sono visibili all’organizzatore. Evita informazioni sensibili nelle note.</p>
+      {!demo && <p>I dati della risposta sono visibili all’organizzatore. Evita informazioni sensibili nelle note.</p>}
       <form className="rsvp-fields" onSubmit={submit}>
-        <label>Nome e cognome<input required autoComplete="name" maxLength={90} value={answer.name} onChange={event => update({ name:event.target.value })} /></label>
+        <label>Nome e cognome<input required autoComplete={demo ? "off" : "name"} maxLength={90} value={answer.name} onChange={event => update({ name:event.target.value })} /></label>
         <label>Partecipazione<select value={answer.attending ? "yes" : "no"} onChange={event => update({ attending:event.target.value === "yes" })}>
           <option value="yes">Parteciperò</option><option value="no">Non potrò partecipare</option>
         </select></label>

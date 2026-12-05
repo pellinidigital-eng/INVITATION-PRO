@@ -18,11 +18,12 @@ const variantRoutes = Object.entries(birthdayVariants).map(([id,variant]) => ({
 }));
 
 export function generateStaticParams() {
-  return [...demoInvitations.map(({ slug }) => ({ slug })), { slug: photoDemo }, {slug:"compleanni"}, ...birthdayDemoSlugs().map(slug=>({slug})), {slug:"varianti-compleanno"},
+  return [...demoInvitations.map(({ slug }) => ({ slug })), { slug: photoDemo }, {slug:"compleanni"}, ...birthdayDemoSlugs().map(slug=>({slug})), {slug:"varianti-compleanno"}, {slug:"conferme-rsvp"},
     ...variantRoutes.filter(({variant})=> !("club" in variant)).map(({slug})=>({slug}))];
 }
 
 export default function Page({ params }: { params: { slug: string } }) {
+  if (params.slug === "conferme-rsvp") return <RsvpDemos />;
   if (params.slug === "compleanni") return <BirthdayDemos />;
   if (params.slug === "varianti-compleanno") return <VariantDemos />;
   const variant = variantRoutes.find(entry=>entry.slug === params.slug);
@@ -35,7 +36,7 @@ export default function Page({ params }: { params: { slug: string } }) {
     const invitation: Invitation = {...demo, slug:params.slug, birthdayTheme:theme, birthdayVariant:variant?.id, footballPalette:theme === "calcio" ? palette as FootballPalette | undefined : undefined,
       birthdayAge, names:"Sofia", date:"2027-07-12", time:"18:30", place:"Sala delle feste, Roma", dressCode:"Un dettaglio in tema",
       description:"", font:"Coordinato all’evento", opening:"balloon", images:[], whatsapp:""};
-    return <InvitePage slug={params.slug} published={{invitation,plan:"premium"}} />;
+    return <InvitePage slug={params.slug} published={{invitation,plan:"premium"}} demoRsvp />;
   }
   const withPhotos = params.slug === photoDemo;
   const demo = demoInvitations.find(({ slug }) => slug === (withPhotos ? "mario-giulia" : params.slug));
@@ -49,7 +50,18 @@ export default function Page({ params }: { params: { slug: string } }) {
     whatsapp: ""
   };
 
-  return <InvitePage slug={invitation.slug} published={{ invitation, plan: "premium" }} />;
+  return <InvitePage slug={invitation.slug} published={{ invitation, plan: "premium" }} demoRsvp />;
+}
+
+function RsvpDemos() {
+  const links = [["Matrimonio","mario-giulia"],["Compleanno","sofia-30"],["Battesimo","battesimo-ludovica"],
+    ["Prima Comunione","comunione-andrea"],["Cresima","cresima-chiara"],["Baby Shower","baby-shower-anna"],["Gender Reveal","gender-reveal-alex"]];
+  return <main className="mx-auto max-w-3xl px-5 py-10">
+    <h1 className="font-editorial text-5xl">Prova la conferma di partecipazione</h1>
+    <p className="mt-4">Apri un invito e scendi fino a «Parteciperai?». Usa un nome fittizio: le risposte di prova restano nella scheda.</p>
+    <ul className="mt-6 grid gap-3 sm:grid-cols-2">{links.map(([label, slug]) =>
+      <li key={slug}><a className="flex min-h-11 items-center rounded-xl border border-black/15 bg-white px-4 font-semibold underline" href={`/demo/${slug}`}>{label}</a></li>)}</ul>
+  </main>;
 }
 
 function BirthdayDemos() {

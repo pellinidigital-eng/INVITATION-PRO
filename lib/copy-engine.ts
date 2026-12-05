@@ -74,6 +74,16 @@ const packs: Record<EventType, EventCopyPack> = {
     sections: [["Celebrazione"]],
     timelines: [["Celebrazione"]]
   },
+  cresima: {
+    titles: ["La mia Cresima"], subtitles: ["Una giornata da vivere insieme."],
+    openings: ["Ti invitiamo a condividere con noi il giorno della Cresima."],
+    emotional: ["Sarà bello averti accanto in questo momento."],
+    detailsTitles: ["La celebrazione"], rsvp: ["Conferma la presenza"],
+    whatsapp: ["Ciao, confermo la mia presenza alla Cresima."],
+    reminders: ["Segna la data della Cresima."], thanks: ["Grazie per aver festeggiato con noi."],
+    countdown: ["Manca poco alla Cresima"], sections: [["Cerimonia", "Ricevimento"]],
+    timelines: [["Celebrazione", "Ricevimento"]]
+  },
   "baby-shower": {
     titles: ["Un piccolo arrivo, tanta meraviglia", "La festa della dolce attesa", "Una sorpresa piena di tenerezza", "Piccole cose, grande gioia", "Un party per accogliere il futuro", "La dolce attesa prende forma", "Una festa morbida e luminosa", "Benvenuta attesa"],
     subtitles: ["Un momento tenero, curato e pieno di piccoli dettagli.", "Giochi leggeri, tavola dolce e un'atmosfera che abbraccia.", "Una festa morbida, luminosa e pensata per stare vicini.", "Colori delicati e una gioia che cresce."],

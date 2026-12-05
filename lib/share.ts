@@ -15,6 +15,7 @@ const shareEventCopy = {
   compleanno: { title: "Il compleanno", phrase: "al compleanno" },
   battesimo: { title: "Il battesimo", phrase: "al battesimo" },
   comunione: { title: "La Prima Comunione", phrase: "alla Prima Comunione" },
+  cresima: { title: "La Cresima", phrase: "alla Cresima" },
   "baby-shower": { title: "Il baby shower", phrase: "al baby shower" },
   laurea: { title: "La festa di laurea", phrase: "alla festa di laurea" },
   anniversario: { title: "L’anniversario", phrase: "all’anniversario" },
@@ -78,7 +79,8 @@ const shareKeys: (keyof Invitation)[] = [
   "font",
   "style",
   "tone",
-  "writingStyle"
+  "writingStyle",
+  "rsvpDefault"
 ];
 
 export function encodeInvitation(invitation: Invitation) {

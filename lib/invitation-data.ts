@@ -13,6 +13,7 @@ export type EventType =
   | "compleanno"
   | "battesimo"
   | "comunione"
+  | "cresima"
   | "baby-shower"
   | "laurea"
   | "anniversario"
@@ -112,6 +113,7 @@ export type Invitation = {
   style: string;
   tone: string;
   writingStyle?: import("./writing-styles").WritingStyle;
+  rsvpDefault?: "on" | "off";
   publishedLink?: { code: string; payload: string; plan: ProductPlan; mediaIncluded?: boolean };
   images: string[];
   logo?: string;
@@ -127,7 +129,8 @@ export const eventTypes = [
   { id: "matrimonio", label: "Matrimonio", icon: Heart },
   { id: "compleanno", label: "Compleanno", icon: Cake },
   { id: "battesimo", label: "Battesimo", icon: Sparkles },
-  { id: "comunione", label: "Comunione", icon: Sparkles },
+  { id: "comunione", label: "Prima Comunione", icon: Sparkles },
+  { id: "cresima", label: "Cresima", icon: Sparkles },
   { id: "baby-shower", label: "Baby shower", icon: Baby },
   { id: "laurea", label: "Laurea", icon: GraduationCap },
   { id: "anniversario", label: "Anniversario", icon: Gem },
@@ -439,6 +442,14 @@ export const smartCopy: Record<EventType, {
     sections: ["Celebrazione", "Famiglia"],
     timeline: ["Celebrazione"]
   },
+  cresima: {
+    title: "La mia Cresima",
+    intro: ["Con gioia ti invitiamo a condividere con noi il giorno della Cresima."],
+    detailsTitle: "La celebrazione", rsvp: "Conferma la presenza",
+    whatsapp: "Ciao, confermo la mia presenza alla Cresima.",
+    thanks: "Grazie per aver festeggiato con noi.", reminder: "Segna la data della Cresima.",
+    ctas: ["Conferma la presenza"], sections: ["Cerimonia", "Ricevimento"], timeline: ["Celebrazione", "Ricevimento"]
+  },
   "baby-shower": {
     title: "Un piccolo grande arrivo",
     intro: [
@@ -588,6 +599,34 @@ export const demoInvitations: Invitation[] = [
     createdAt: "2026-01-03T00:00:00.000Z"
   },
   {
+    ...defaultInvitation, id: "demo-communion", slug: "comunione-andrea",
+    opening: "envelope", eventType: "comunione", template: "spighe", names: "Andrea",
+    date: "2027-05-23", time: "11:00", place: "Chiesa di San Luca, Roma",
+    description: "Ti aspettiamo alla celebrazione e al pranzo in famiglia.", dressCode: "", whatsapp: "",
+    envelopeColor: "#e1cfa6", sealColor: "#795e2c"
+  },
+  {
+    ...defaultInvitation, id: "demo-confirmation", slug: "cresima-chiara",
+    opening: "envelope", eventType: "cresima", template: "letterpress", names: "Chiara",
+    date: "2027-06-13", time: "16:30", place: "Chiesa di Santa Croce, Roma",
+    description: "Una giornata da condividere con la famiglia e gli amici.", dressCode: "", whatsapp: "",
+    envelopeColor: "#bb929d", sealColor: "#71394b", palette: "rose"
+  },
+  {
+    ...defaultInvitation, id: "demo-baby", slug: "baby-shower-anna",
+    opening: "envelope", eventType: "baby-shower", template: "arcobaleno", names: "Anna",
+    date: "2027-04-17", time: "15:30", place: "Giardino delle Rose, Roma",
+    description: "Un pomeriggio di festa per dare il benvenuto a una nuova avventura.", dressCode: "", whatsapp: "",
+    envelopeColor: "#adbeca", sealColor: "#4b687d", palette: "celeste"
+  },
+  {
+    ...defaultInvitation, id: "demo-gender", slug: "gender-reveal-alex",
+    opening: "envelope", eventType: "baby-shower", template: "mongolfiera-rosa-celeste", names: "Alex",
+    date: "2027-05-08", time: "16:00", place: "Giardino delle Rose, Roma",
+    description: "Due colori, una sorpresa: vieni a festeggiare con noi.", dressCode: "", whatsapp: "",
+    envelopeColor: "#c5b8d2", sealColor: "#6d557f", palette: "rose"
+  },
+  {
     id: "demo-business",
     slug: "founders-night-rome",
     eventType: "business",
@@ -652,6 +691,7 @@ const eventRecommendations = {
   compleanno: { template: "festa-pop", writingStyle: "festoso", style: "cartoon" },
   battesimo: { template: "nuvola-celeste", writingStyle: "affettuoso", style: "botanico" },
   comunione: { template: "spighe", writingStyle: "solenne", style: "elegante" },
+  cresima: { template: "letterpress", writingStyle: "solenne", style: "elegante" },
   "baby-shower": { template: "arcobaleno", writingStyle: "confidenziale", style: "cartoon" },
   laurea: { template: "lumiere", writingStyle: "festoso", style: "elegante" },
   anniversario: { template: "ulivo", writingStyle: "narrativo", style: "romantico" },

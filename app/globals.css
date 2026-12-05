@@ -607,3 +607,13 @@ button.bday-balloon:focus-visible {outline:3px solid var(--bday-ink);outline-off
 .guest-paper--compact .guest-baptism-emblem { width:6.5rem; }
 .guest-paper[data-event-motif="baptism-water"] :is(.guest-details,.guest-rsvp) { border-radius:1.5rem 1.5rem .35rem .35rem; background:linear-gradient(180deg,#f8f2e79c,transparent); }
 .guest-paper[data-event-motif="baptism-water"] .guest-rsvp :is(input,select,button):focus-visible { outline:2px solid currentColor; outline-offset:3px; }
+
+/* The guest form inherits the selected invitation palette; the band follows the occasion. */
+.guest-rsvp { --rsvp-surface:var(--guest-paper); border:1px solid var(--paper-fine-border); border-radius:1rem; background:var(--rsvp-surface); }
+.guest-rsvp h2 { color:inherit; }
+.guest-rsvp .rsvp-demo-notice { margin:.6rem auto 1rem; max-width:32rem; font-size:.9rem; }
+.guest-rsvp :is(input,textarea,select,button):focus-visible { outline:2px solid currentColor; outline-offset:2px; }
+.guest-paper[data-event-motif="communion-wheat"] .guest-rsvp { --rsvp-surface:color-mix(in srgb,var(--guest-paper) 94%,#f1d190); border-radius:2rem 2rem .4rem .4rem; border-top:3px double #84662b; }
+.guest-paper[data-event-motif="confirmation-light"] .guest-rsvp { --rsvp-surface:color-mix(in srgb,var(--guest-paper) 94%,#dc8299); border-top:3px solid #783e56; }
+.guest-paper[data-event-motif="starlight"] .guest-rsvp { --rsvp-surface:color-mix(in srgb,var(--guest-paper) 94%,#a7d6ef); border-radius:2rem; }
+.guest-paper[data-event-motif="gender-reveal"] .guest-rsvp { background:linear-gradient(125deg,color-mix(in srgb,var(--guest-paper) 91%,#fbb6cf),color-mix(in srgb,var(--guest-paper) 91%,#a6d9fc)); border-color:#a28baf; border-radius:2rem; }

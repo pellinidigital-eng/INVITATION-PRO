@@ -284,6 +284,12 @@ test('RSVP API isolates organizers, preserves concurrent responses and supports 
     const guest = load('app/api/rsvp/[code]/route');
     const code = await publishInvitation(invite, 'premium', {}, 'organizer-a');
     const legacy = await publishInvitation(invite, 'premium', {});
+    const disabledPayload = Buffer.from(JSON.stringify({names:'Off',rsvpDefault:'off'})).toString('base64url');
+    const disabled = await publishInvitation(disabledPayload, 'premium', {}, 'organizer-a');
+    const { publishedRsvp } = load('lib/rsvp-store');
+    assert.equal((await publishedRsvp(code)).enabled,true);
+    assert.equal(await publishedRsvp(legacy),null);
+    assert.equal(await publishedRsvp(disabled),null);
     const url = `https://invitation.test/api/rsvp/${code}`;
     const params = { params:{ code } };
     const request = (path, method, data, origin = 'https://invitation.test') => new Request(url + path,{
@@ -297,7 +303,8 @@ test('RSVP API isolates organizers, preserves concurrent responses and supports 
     const lookup = (key) => guest.POST(request('','POST',{ action:'load',key }),params);
     const update = (configuration) => organizer.PUT(request('/organizer','PUT',configuration),params);
 
-    assert.equal((await save(first,details)).status,409);
+    assert.equal((await save(first,details)).status,200);
+    assert.equal((await guest.POST(request('','POST',{ action:'save',key:first,answer:details }),{params:{code:disabled}})).status,409);
     shareSession = undefined;
     assert.equal((await organizer.GET(new Request(url),params)).status,401);
     shareSession = { ok:true, value:{ sub:'organizer-b' } };

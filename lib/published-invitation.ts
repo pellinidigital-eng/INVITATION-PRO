@@ -7,7 +7,7 @@ import { normalizeInvitation } from "@/lib/invitation-utils";
 import { decodeInvitation, encodeInvitation, shareCodePattern } from "@/lib/share";
 import { decodeSharedMedia, sharedMediaKind } from "@/lib/shared-media";
 
-type PublishedRecord = { payload: string; plan: ProductPlan; media?: Record<string, string>; owner?: string };
+type PublishedRecord = { payload: string; plan: ProductPlan; media?: Record<string, string>; owner?: string; rsvpDefaultEnabled?: boolean };
 const blobPath = (code: string) => `invitations/v1/${code}.json`;
 
 export function createPublishedRecord(payload: string, plan: ProductPlan, media: Record<string, string>): PublishedRecord | null {
@@ -19,7 +19,7 @@ export async function publishInvitation(payload: string, plan: ProductPlan, medi
   const record = createPublishedRecord(payload, plan, media);
   if (!record) return null;
   const code = randomBytes(12).toString("base64url");
-  await put(blobPath(code), JSON.stringify({ ...record, owner }), {
+  await put(blobPath(code), JSON.stringify({ ...record, owner, rsvpDefaultEnabled: owner ? decodeInvitation(record.payload)?.rsvpDefault !== "off" : undefined }), {
     access: "private",
     contentType: "application/json",
     addRandomSuffix: false
@@ -33,6 +33,10 @@ const getPublishedRecord = cache(async (code: string) => {
   if (result?.statusCode !== 200) return null;
   return await new Response(result.stream).json() as PublishedRecord;
 });
+
+export async function publishedRsvpDefault(code: string) {
+  return (await getPublishedRecord(code))?.rsvpDefaultEnabled === true;
+}
 
 export function resolvePublishedInvitation(record: PublishedRecord, code: string) {
   const decoded = decodeInvitation(record.payload);

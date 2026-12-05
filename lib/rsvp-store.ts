@@ -2,6 +2,7 @@ import { BlobPreconditionFailedError, put } from "@vercel/blob";
 import { createHash } from "node:crypto";
 import { readPrivateBlob } from "@/lib/private-blob";
 import { acceptsResponses, emptyRsvp, type RsvpAnswer, type RsvpSettings } from "@/lib/rsvp-values";
+import { publishedRsvpDefault } from "@/lib/published-invitation";
 import { shareCodePattern } from "@/lib/share";
 
 type RsvpRecord = { settings: RsvpSettings; answers: Record<string, RsvpAnswer> };
@@ -15,7 +16,7 @@ async function read(code: string): Promise<StoredRsvp> {
   const result = await readPrivateBlob(path(code),false);
   return result?.statusCode === 200
     ? { record:await new Response(result.stream).json() as RsvpRecord, etag:result.blob.etag }
-    : { record:{ settings:emptyRsvp, answers:{} } };
+    : { record:{ settings: { ...emptyRsvp, enabled: await publishedRsvpDefault(code) }, answers:{} } };
 }
 
 async function change(code: string, callback: (record: RsvpRecord) => WriteResult) {

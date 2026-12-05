@@ -14,10 +14,11 @@ import type { RsvpSettings } from "@/lib/rsvp-values";
 import { TemplateStage } from "@/components/TemplateStage";
 
 
-export function InvitePage({ slug, published, canEdit = false, rsvp }: {
+export function InvitePage({ slug, published, canEdit = false, rsvp, demoRsvp = false }: {
   slug: string;
   canEdit?: boolean;
   rsvp?: RsvpSettings;
+  demoRsvp?: boolean;
   published?: { invitation: Invitation; plan: ProductPlan };
 }) {
   const [invitation, setInvitation] = useState<Invitation>(published?.invitation ?? blankInvitation);
@@ -158,7 +159,7 @@ export function InvitePage({ slug, published, canEdit = false, rsvp }: {
       {features.music && invitation.music && <audio ref={audio} src={invitation.music} preload="none" loop
         onPlaying={() => setMusicOn(true)} onPause={() => setMusicOn(false)} onWaiting={() => setMusicOn(false)}
         onError={() => { setMusicOn(false); setAudioError(true); }} />}
-      <TemplateStage invitation={invitation} plan={plan} rsvp={rsvp ? { code:slug, settings:rsvp } : undefined} showQr={editorView} onCoverClick={() => openPhoto(0)}>
+      <TemplateStage invitation={invitation} plan={plan} rsvp={demoRsvp ? { code:slug, settings:{ enabled:true, deadline:"" }, demo:true } : rsvp ? { code:slug, settings:rsvp } : undefined} showQr={editorView} onCoverClick={() => openPhoto(0)}>
       <div className="mx-auto max-w-2xl">
         {editorView && (
           <motion.div id="qr-section" initial={{ opacity: 0, y: 22 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="overflow-hidden rounded-[30px] border" style={{ borderColor: `${palette.accent}33`, background: `${palette.bg}cc` }}>

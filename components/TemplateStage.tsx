@@ -22,7 +22,7 @@ type Props = {
   plan?: ProductPlan;
   onCoverClick?: () => void;
   children?: ReactNode;
-  rsvp?: { code:string; settings:RsvpSettings };
+  rsvp?: { code:string; settings:RsvpSettings; demo?:boolean };
 };
 
 const dateFormat = new Intl.DateTimeFormat("it-IT", {
@@ -143,7 +143,7 @@ export function TemplateStage({ invitation, compact = false, capture = false, pl
 
       {children}
 
-      {!compact && rsvp && <GuestRsvp {...rsvp} whatsappUrl={whatsapp ? `https://wa.me/${whatsapp}?text=${encodeURIComponent(copy.whatsapp)}` : undefined} />}
+      {!compact && rsvp && <GuestRsvp {...rsvp} whatsappUrl={!rsvp.demo && whatsapp ? `https://wa.me/${whatsapp}?text=${encodeURIComponent(copy.whatsapp)}` : undefined} />}
       {!compact && <motion.footer className="guest-section guest-farewell" {...reveal}>
         <Ornament mark={ornament} />
         {whatsapp && !rsvp && <a className="guest-action guest-action--rsvp" href={`https://wa.me/${whatsapp}?text=${encodeURIComponent(copy.whatsapp)}`} target="_blank" rel="noreferrer"><MessageCircle size={16} aria-hidden="true" /> Conferma la presenza</a>}
