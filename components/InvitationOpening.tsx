@@ -1,51 +1,70 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { RotateCw, Sparkles } from "lucide-react";
-import { defaultEnvelopeColor, envelopeColorPattern, Invitation, invitationOpenings, palettes } from "@/lib/invitation-data";
-
-import { getInvitationFont } from "@/lib/invitation-fonts";
-
-const envelopeEventIntro: Record<Invitation["eventType"], string> = {
-  matrimonio: "Per il matrimonio di",
-  compleanno: "Per il compleanno di",
-  battesimo: "Per il battesimo di",
-  comunione: "Per la comunione di",
-  "baby-shower": "Per il baby shower di",
-  laurea: "Per la laurea di",
-  anniversario: "Per l’anniversario di",
-  business: "In occasione di"
-};
-
-const ceremonyDateFormat = new Intl.DateTimeFormat("it-IT", { dateStyle: "long", timeZone: "UTC" });
-
-const envelopeFolds = [
-  { side: "left", origin: "left center", travel: { rotateY: -105, x: "-9%" }, shade: 105,
-    clip: "polygon(0 0, 12% 12%, 26% 29%, 52% 50%, 29% 70%, 12% 87%, 0 100%)", ornament: "left-[-19%] top-[37%] w-[76%] rotate-90" },
-  { side: "right", origin: "right center", travel: { rotateY: 105, x: "9%" }, shade: 240,
-    clip: "polygon(100% 0, 88% 12%, 74% 29%, 48% 50%, 71% 70%, 88% 87%, 100% 100%)", ornament: "right-[-19%] top-[37%] w-[76%] -rotate-90" },
-  { side: "bottom", origin: "center bottom", travel: { rotateX: -100, y: "10%" }, shade: 15,
-    clip: "polygon(0 100%, 100% 100%, 83% 80%, 66% 63%, 50% 48%, 34% 63%, 17% 80%)", ornament: "bottom-[4%] left-[12%] w-[76%] rotate-180" },
-  { side: "top", origin: "center top", travel: { rotateX: 105, y: "-8%" }, shade: 155,
-    clip: "polygon(0 0, 100% 0, 89% 15%, 82% 21%, 78% 29%, 70% 33%, 66% 40%, 56% 46%, 50% 52%, 44% 46%, 34% 40%, 30% 33%, 22% 29%, 18% 21%, 11% 15%)", ornament: "left-[12%] top-[3%] w-[76%]" }
-];
+import { Invitation, invitationOpenings, openingSpeeds, palettes } from "@/lib/invitation-data";
+import { guestHeadlineFont } from "@/lib/guest-design";
+import { BirthdayOpening } from "@/components/BirthdayOpening";
+import { CeremonyEnvelope } from "@/components/CeremonyEnvelope";
 
 export function InvitationOpening({ invitation, compact = false, onOpen }: {
   invitation: Invitation;
   compact?: boolean;
   onOpen: () => void;
 }) {
-  const font = getInvitationFont(invitation.font);
+  const font = guestHeadlineFont(invitation);
   const palette = palettes[invitation.palette as keyof typeof palettes] ?? palettes.champagne;
   const reducedMotion = useReducedMotion();
   const [opening, setOpening] = useState(false);
   const mode = invitation.opening ?? "direct";
   const balloon = mode === "balloon";
   const envelope = mode === "envelope";
-  const envelopeColor = invitation.envelopeColor && envelopeColorPattern.test(invitation.envelopeColor)
-    ? invitation.envelopeColor : defaultEnvelopeColor;
-  const duration = envelope ? 7.4 : 2.65;
+  const birthday = balloon && invitation.eventType === "compleanno";
+  const pace = openingSpeeds[invitation.openingSpeed ?? "elegante"] ?? 1;
+  const duration = envelope ? Math.round(6850 * pace) : birthday ? Math.round(4950 * pace) : 2650;
+  const deadline = useRef<number>();
+  const finished = useRef(false);
+  const completion = useRef(onOpen);
+
+  useEffect(() => { completion.current = onOpen; }, [onOpen]);
+
+  const finish = useCallback(() => {
+    if (finished.current) return;
+    finished.current = true;
+    completion.current();
+  }, []);
+
+  function start() {
+    if (deadline.current !== undefined || finished.current) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      finish();
+      return;
+    }
+    deadline.current = Date.now() + duration;
+    setOpening(true);
+  }
+
+  useEffect(() => {
+    if (!opening || deadline.current === undefined) return;
+    const end = deadline.current;
+    const advanceIfReady = () => { if (Date.now() >= end || window.matchMedia("(prefers-reduced-motion: reduce)").matches) finish(); };
+    const preferences = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const timeout = window.setTimeout(finish, Math.max(0, end - Date.now()));
+    document.addEventListener("visibilitychange", advanceIfReady);
+    window.addEventListener("pageshow", advanceIfReady);
+    preferences.addEventListener?.("change", advanceIfReady);
+    return () => {
+      window.clearTimeout(timeout);
+      document.removeEventListener("visibilitychange", advanceIfReady);
+      window.removeEventListener("pageshow", advanceIfReady);
+      preferences.removeEventListener?.("change", advanceIfReady);
+    };
+  }, [opening, finish]);
+
+  if (birthday) return <BirthdayOpening invitation={invitation} compact={compact} opening={opening} duration={duration} onStart={start} onSkip={finish} />;
+  if (envelope) return <CeremonyEnvelope invitation={invitation} compact={compact} opening={opening} duration={duration} onStart={start} onSkip={finish} />;
+
   const paper = (
     <div className="grid h-full w-full content-center justify-items-center gap-2 rounded-md border px-3 py-2 text-center"
       style={{ background: `repeating-linear-gradient(135deg, #fff0 0 3px, #fff2 3px 4px), ${palette.bg}`, color: palette.ink, borderColor: `${palette.accent}90`, boxShadow: `inset 0 0 0 4px ${palette.soft}, inset 0 0 0 5px ${palette.accent}44, 0 12px 28px #160d163b` }}>
@@ -57,22 +76,19 @@ export function InvitationOpening({ invitation, compact = false, onOpen }: {
 
   return (
     <motion.section
-      exit={reducedMotion ? undefined : { opacity: 0, scale: 1.012 }}
-      transition={{ duration: 0.55, ease: "easeInOut" }}
-      className={`relative grid place-items-center overflow-hidden px-6 py-12 text-center ${compact ? "min-h-[620px]" : "min-h-[100svh]"}`}
+      className={`relative grid place-items-center overflow-hidden px-6 py-5 text-center ${compact ? "min-h-[470px]" : "min-h-[100svh]"}`}
       style={{ color: palette.ink, background: `radial-gradient(ellipse at 50% 40%, ${palette.bg} 4%, transparent 62%), radial-gradient(ellipse at top right, ${palette.accent}35, transparent 67%), linear-gradient(164deg, ${palette.soft}, ${palette.bg} 76%)` }}
     >
-      <button type="button" disabled={opening} onClick={() => reducedMotion ? onOpen() : setOpening(true)} className="group relative w-full max-w-xl rounded-[32px] px-2 py-8 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
+      <button type="button" disabled={opening} onClick={start} className="group relative w-full max-w-xl rounded-[32px] px-2 py-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
         <motion.div
           aria-hidden="true"
-          className={`relative mx-auto grid w-full place-items-center ${envelope ? "mb-6 h-[clamp(285px,53svh,420px)] max-w-[245px]" : "mb-9 h-52 max-w-[280px]"}`}
+          className="relative mx-auto mb-9 grid h-52 w-full max-w-[280px] place-items-center"
           variants={{
             idle: { opacity: 1 },
             reveal: { opacity: [1, 1, 1], scale: [1, 1, 1.018] }
           }}
           animate={opening ? "reveal" : "idle"}
-          transition={{ duration, times: [0, 0.87, 1], ease: "easeOut" }}
-          onAnimationComplete={(animation) => { if (animation === "reveal") onOpen(); }}
+          transition={{ duration: duration / 1000, times: [0, 0.87, 1], ease: "easeOut" }}
         >
           {balloon ? (
             <>
@@ -141,106 +157,31 @@ export function InvitationOpening({ invitation, compact = false, onOpen }: {
                 </div>
               </motion.div>
             </div>
-          ) : (
-            <div className="relative h-full w-full max-w-[230px]" data-envelope-color={envelopeColor} style={{ perspective: 900 }}>
-              <motion.div className="absolute inset-0 rounded-xl"
-                style={{ background: `linear-gradient(155deg, #26192120, #26192177), ${envelopeColor}`, boxShadow: "0 20px 48px #25132240" }}
-                animate={opening ? { opacity: 0, y: 20 } : undefined}
-                transition={{ delay: 1.38, duration: 0.85, ease: "easeInOut" }} />
-              <RevealLight active={opening} delay={0.45} />
-              <motion.div className="absolute inset-x-3 inset-y-4 z-10"
-                initial={{ opacity: 0, scale: 0.9 }}
-                animate={opening ? { y: -8, opacity: 1, scale: 1.12 } : undefined}
-                transition={{ delay: 0.87, duration: 1.35, ease: "easeOut" }}>
-                {opening && <EnvelopeCard invitation={invitation} />}
-              </motion.div>
-              {envelopeFolds.map((fold, index) => (
-                <motion.div key={fold.side} className={`pointer-events-none absolute inset-0 rounded-xl ${index === 3 ? "z-[23]" : "z-20"}`}
-                  style={{ transformOrigin: fold.origin, filter: "drop-shadow(0 3px 2px #3e253e65)" }}
-                  animate={opening ? { ...fold.travel, opacity: [1, 1, 0] } : undefined}
-                  transition={{ delay: 0.57 + (index === 3 ? 0 : index * 0.09 + 0.16), duration: 1.26, times: [0, 0.67, 1], ease: "easeInOut" }}>
-                  <div className="absolute inset-0 overflow-hidden rounded-xl" style={{
-                    clipPath: fold.clip,
-                    background: `repeating-linear-gradient(130deg, transparent 0 3px, #ffffff13 3px 4px), linear-gradient(${fold.shade}deg, #fff7 0%, #fff0 42%, #29102535 86%, #fff3 100%), ${envelopeColor}`
-                  }}>
-                    <img src="/openings/botanical-relief.webp" alt="" className={`pointer-events-none absolute opacity-80 mix-blend-luminosity ${fold.ornament}`}
-                      style={{ filter: "drop-shadow(0 1px 1px #2c151967)" }} />
-                  </div>
-                </motion.div>
-              ))}
-              <motion.span className="absolute left-1/2 top-1/2 z-30 grid h-[58px] w-[58px] place-items-center text-[20px]"
-                style={{ x: "-50%", y: "-50%", borderRadius: "47% 53% 51% 49% / 53% 47% 55% 45%", background: "radial-gradient(circle at 28% 18%, #d88a79 0%, #9e424e 28%, #742436 63%, #421427 100%)", boxShadow: "inset 2px 3px 4px #ffd4aa77, inset -3px -4px 5px #36101a, 1px 6px 10px #32132366", color: "#f7d69e" }}
-                animate={opening ? { opacity: [1, 1, 0], scale: [1, 1.08, 0.75], y: ["-50%", "-44%", "-8%"], rotate: [0, -7, 15] } : undefined}
-                transition={{ duration: 0.79, times: [0, 0.44, 1], ease: "easeInOut" }}>
-                <span className="grid h-10 w-10 place-items-center rounded-full border border-[#e6ad8266]" style={{ boxShadow: "inset 0 1px 3px #3b102ab0, 0 1px 1px #f0b08488", textShadow: "0 2px 2px #30131c" }}>✧</span>
-              </motion.span>
-            </div>
-          )}
+          ) : null}
         </motion.div>
-        <motion.span className="block" animate={envelope && opening ? { opacity: 0 } : undefined} transition={{ duration: 0.35 }}>
+        <span className="block">
           <span className="block break-words text-4xl leading-tight" style={{ fontFamily: font.family, fontWeight: font.weight }}>{invitation.names || "Il tuo evento"}</span>
           <span className="mt-6 inline-flex min-h-11 items-center rounded-full border px-5 text-sm font-semibold group-hover:shadow-md" style={{ borderColor: palette.accent }}>
             {invitationOpenings[mode].action}
           </span>
-        </motion.span>
+        </span>
       </button>
+      {opening && (
+        <button type="button" onClick={finish} className="absolute bottom-[max(1.25rem,env(safe-area-inset-bottom))] z-40 min-h-11 rounded-full border px-4 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
+          Vai all’invito
+        </button>
+      )}
     </motion.section>
   );
 }
 
-function EnvelopeCard({ invitation }: { invitation: Invitation }) {
-  const palette = palettes[invitation.palette as keyof typeof palettes] ?? palettes.champagne;
-  const date = Date.parse(invitation.date);
-  const names = invitation.names.trim();
-  const couple = invitation.eventType === "matrimonio" && names.match(/^(.+)\s+&\s+(.+)$/);
-
-  return (
-    <div className="relative h-full overflow-hidden rounded-sm border bg-[#fffaf3] shadow-xl"
-      style={{ color: palette.ink, borderColor: `${palette.accent}70`, backgroundImage: "repeating-linear-gradient(125deg, #9b806707 0 1px, transparent 1px 4px)" }}>
-      <span className="absolute inset-2 rounded-sm border border-double" style={{ borderColor: `${palette.accent}80`, borderWidth: 3 }} />
-      {[false, true].map((bottom) => (
-        <img key={String(bottom)} src="/openings/botanical-relief.webp" alt=""
-          className={`absolute left-1/2 h-[21%] w-[69%] -translate-x-1/2 object-contain opacity-75 mix-blend-multiply ${bottom ? "bottom-1 rotate-180" : "top-1"}`} />
-      ))}
-      <motion.div className="absolute inset-x-4 inset-y-[20%] grid content-center gap-3"
-        initial={{ opacity: 0, y: 8 }}
-        animate={{ opacity: [0, 1, 1, 0], y: [8, 0, 0, -6] }}
-        transition={{ delay: 1.27, duration: 2.86, times: [0, 0.3, 0.83, 1], ease: "easeInOut" }}>
-        <span className="grid justify-items-center text-[clamp(2.5rem,11vw,3.5rem)] leading-[0.93]"
-          style={{ fontFamily: '"Great Vibes", cursive' }}>
-          <span>Save</span>
-          <span className="my-1 text-sm uppercase tracking-[0.18em]" style={{ fontFamily: '"Cormorant Garamond", serif' }}>the</span>
-          <span>Date</span>
-        </span>
-        {Number.isFinite(date) && (
-          <time dateTime={invitation.date} className="text-sm tracking-wide" style={{ fontFamily: '"Cormorant Garamond", serif' }}>{ceremonyDateFormat.format(date)}</time>
-        )}
-      </motion.div>
-      <motion.div className="absolute inset-x-4 inset-y-[20%] grid content-center gap-2"
-        initial={{ opacity: 0, y: 7 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 4.02, duration: 0.75, ease: "easeInOut" }}>
-        <span className="text-base italic leading-tight" style={{ fontFamily: '"Cormorant Garamond", serif' }}>
-          {names ? envelopeEventIntro[invitation.eventType] : envelopeEventIntro[invitation.eventType].replace(/ di$/, "")}
-        </span>
-        {names && (
-          <span className={`break-words leading-none ${names.length > 34 ? "text-[clamp(1.5rem,7vw,2.25rem)]" : "text-[clamp(2rem,9vw,3rem)]"}`}
-            style={{ fontFamily: '"Great Vibes", cursive' }}>
-            {couple ? <>{couple[1]}<span className="block text-2xl">&amp;</span>{couple[2]}</> : names}
-          </span>
-        )}
-      </motion.div>
-    </div>
-  );
-}
-
-function RevealLight({ active, delay }: { active: boolean; delay: number }) {
+function RevealLight({ active, delay, pace = 1 }: { active: boolean; delay: number; pace?: number }) {
   if (!active) return null;
   return (
     <motion.div aria-hidden="true" className="pointer-events-none absolute inset-x-[-22%] top-[-85%] z-10 h-[200%] origin-[50%_78%]"
       initial={{ opacity: 0, scaleX: 0.2, scaleY: 0.5 }}
       animate={{ opacity: [0, 0.88, 0.65, 0], scaleX: [0.2, 0.75, 1.12, 1.22], scaleY: [0.5, 0.9, 1.05, 1.1] }}
-      transition={{ delay, duration: 1.88, times: [0, 0.35, 0.63, 1], ease: "easeOut" }}>
+      transition={{ delay, duration: 1.88 * pace, times: [0, 0.35, 0.63, 1], ease: "easeOut" }}>
       <div className="absolute inset-0" style={{ background: "radial-gradient(ellipse at 50% 78%, #fff9d6 0%, #ffe2a57a 22%, transparent 61%)" }} />
       <div className="absolute inset-0" style={{ clipPath: "polygon(10% 0, 32% 0, 48% 78%, 43% 0, 56% 0, 52% 78%, 71% 0, 90% 0, 55% 79%, 45% 79%)", background: "linear-gradient(0deg, transparent 20%, #ffdb8d50 24%, #fff3bf55 42%, transparent 100%)", filter: "blur(5px)" }} />
     </motion.div>

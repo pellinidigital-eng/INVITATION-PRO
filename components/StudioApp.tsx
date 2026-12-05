@@ -13,6 +13,7 @@ import {
   FileImage,
   FileText,
   Link2,
+  Mail,
   MessageCircle,
   Palette,
   Play,
@@ -25,13 +26,14 @@ import {
 import {
   defaultInvitation,
   defaultEnvelopeColor,
+  defaultSealColor,
+  openingSpeeds,
   envelopeColorPattern,
+  blankInvitation,
   demoInvitations,
   EventType,
   eventTypes,
   getEventRecommendation,
-  getSmartSuggestion,
-  smartCopy,
   Invitation,
   invitationOpenings,
   palettes,
@@ -44,8 +46,13 @@ import {
 } from "@/lib/invitation-data";
 import { buildInviteCopy } from "@/lib/copy-engine";
 import { deleteInvitation, loadInvitations, saveInvitation, uniqueSlug } from "@/lib/storage";
-import { encodeInvitation, invitationShareMessage, publishedInviteCode, shareCodePattern, whatsappInviteLink } from "@/lib/share";
-import { invitationStatus, normalizeInvitation } from "@/lib/invitation-utils";
+import { emailInviteLink, encodeInvitation, invitationShareMessage, publishedInviteCode, shareCodePattern, whatsappInviteLink } from "@/lib/share";
+import { maxMediaBytes, validateSharedMedia } from "@/lib/shared-media";
+import { prepareInvitationPhoto } from "@/lib/prepare-invitation-photo";
+import { cleanSealMonogram, invitationStatus, normalizeInvitation } from "@/lib/invitation-utils";
+import { BirthdayConfigurator } from "@/components/BirthdayConfigurator";
+import { InvitationOpening } from "@/components/InvitationOpening";
+import { OrganizerRsvp } from "@/components/OrganizerRsvp";
 import { TemplateStage } from "@/components/TemplateStage";
 
 import { getInvitationFont, invitationFonts } from "@/lib/invitation-fonts";
@@ -54,16 +61,27 @@ import { writingStyles, WritingStyle } from "@/lib/writing-styles";
 const styleOptions = Object.keys(styleRules);
 const DRAFT_KEY = "invitation-creator-pro:draft:v1";
 const FILE_LIMITS = {
-  images: 2 * 1024 * 1024,
+  images: 8 * 1024 * 1024,
   logo: 1024 * 1024,
-  video: 12 * 1024 * 1024,
-  music: 6 * 1024 * 1024
+  themeArtwork: 8 * 1024 * 1024,
+  themeCharacter: 8 * 1024 * 1024,
+  themeBadge: 8 * 1024 * 1024,
+  video: maxMediaBytes,
+  music: maxMediaBytes
 };
+
+function editableInvitation(invitation: Invitation) {
+  if (!invitation.id.startsWith("demo")) return invitation;
+  const { eventType, template, opening, palette, style, tone } = invitation;
+  return { ...blankInvitation, eventType, template, opening, palette, style, tone };
+}
 
 export function StudioApp() {
   const [invitations, setInvitations] = useState<Invitation[]>([defaultInvitation]);
-  const [active, setActive] = useState<Invitation>(defaultInvitation);
+  const [active, setActive] = useState<Invitation>(blankInvitation);
   const [showAllTemplates, setShowAllTemplates] = useState(false);
+  const [showPreview, setShowPreview] = useState(false);
+  const [replayOpening, setReplayOpening] = useState(false);
   const [plan, setPlan] = useState<ProductPlan>("premium");
   const [qr, setQr] = useState("");
   const [origin, setOrigin] = useState("");
@@ -132,7 +150,7 @@ export function StudioApp() {
     if (params.get("p") === "free") setPlan("free");
     const editSlug = params.get("edit");
     const selected = editSlug ? stored.find((item) => item.slug === editSlug) : undefined;
-    setActive(selected ?? draftInvitation ?? stored[0] ?? defaultInvitation);
+    setActive(draftInvitation && !selected ? draftInvitation : editableInvitation(selected ?? stored[0] ?? defaultInvitation));
     setHydrated(true);
   }, []);
 
@@ -169,84 +187,95 @@ export function StudioApp() {
   }
 
   function applyEvent(eventType: EventType) {
-    const suggestion = getEventRecommendation(eventType, plan);
-    setActive((current) => {
-      const previousDefault = smartCopy[current.eventType].intro.join(" ");
-      const isExampleText = demoInvitations.some((item) => item.id === current.id && item.description === current.description);
-      const description = !current.description.trim() || current.description === previousDefault || isExampleText
-        ? smartCopy[eventType].intro.join(" ")
-        : current.description;
-      return {
-        ...current,
-        eventType,
-        palette: suggestion.palette,
-        template: suggestion.template,
-        style: suggestion.style,
-        tone: suggestion.tone,
-        writingStyle: suggestion.writingStyle,
-        description
-      };
-    });
+    update(eventType === "compleanno" ? { eventType, opening:"balloon" } : { eventType });
     setNotice("");
   }
 
   function applyStyle(style: string) {
-    const suggestion = getSmartSuggestion(active.eventType, style);
-    const nextTemplate = features.templates.some((id) => id === suggestion.template) ? suggestion.template : "lumiere";
-    update({
-      style,
-      palette: suggestion.palette,
-      template: nextTemplate,
-      tone: suggestion.tone,
-      description: suggestion.description
-    });
-    if (nextTemplate !== suggestion.template) setNotice("Questo stile usa un template premium. In demo ho applicato una variante gratuita.");
+    update({ style });
+    setNotice("");
   }
 
-  async function readFiles(event: ChangeEvent<HTMLInputElement>, key: "images" | "logo" | "video" | "music") {
+  async function readFiles(event: ChangeEvent<HTMLInputElement>, key: keyof typeof FILE_LIMITS) {
     if (key === "music" && !features.music) {
       setNotice("La musica e inclusa nel piano Premium.");
       event.target.value = "";
       return;
     }
+    const themeFile = key === "themeArtwork" || key === "themeBadge" || key === "themeCharacter";
+    if (themeFile && (active.eventType !== "compleanno" || active.themeRights !== "confirmed")) {
+      event.target.value = "";
+      setNotice("Conferma i diritti di utilizzo prima di caricare l’immagine.");
+      return;
+    }
     const files = Array.from(event.target.files ?? []);
     const accepted = files.filter((file) => {
-      const validKind =
-        key === "images" || key === "logo"
-          ? file.type.startsWith("image/")
-          : key === "video"
-            ? file.type.startsWith("video/")
-            : file.type.startsWith("audio/");
-      return validKind && file.size <= FILE_LIMITS[key];
+      const formats = key === "images" || key === "logo" || themeFile
+        ? ["image/jpeg", "image/png", "image/webp"]
+        : key === "video" ? ["video/mp4", "video/webm"] : ["audio/mpeg", "audio/mp4", "audio/x-m4a"];
+      return formats.includes(file.type) && file.size <= FILE_LIMITS[key];
     });
     if (accepted.length !== files.length) {
       setNotice("Alcuni file sono stati esclusi: formato non supportato o dimensione troppo grande.");
     }
-    const values = await Promise.all(
-      accepted.map(
-        (file) =>
-          new Promise<string>((resolve) => {
-            const reader = new FileReader();
-            reader.onload = () => resolve(String(reader.result));
-            reader.readAsDataURL(file);
-          })
-      )
-    );
-    if (key === "images") update({ images: [...active.images, ...values].slice(0, 6) });
-    else update({ [key]: values[0] } as Partial<Invitation>);
-    event.target.value = "";
+    if (!accepted.length) {
+      event.target.value = "";
+      return;
+    }
+    try {
+      const selected = key === "images" ? accepted.slice(0, Math.max(0, 6 - active.images.length)) : accepted.slice(0, 1);
+      if (!selected.length) {
+        setNotice("Rimuovi una foto prima di aggiungerne un’altra. Puoi usarne fino a sei.");
+        return;
+      }
+      const values = [];
+      // Resize one photo at a time to keep memory bounded on phones.
+      for (const file of selected) {
+        const prepared = key === "images" || themeFile ? await prepareInvitationPhoto(file) : file;
+        values.push(await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result));
+          reader.onerror = reject;
+          reader.readAsDataURL(prepared);
+        }));
+      }
+      const patch = key === "images" ? { images: [...active.images, ...values] } : { [key]: values[0] };
+      const candidate = { ...active, ...patch };
+      if (!validateSharedMedia({
+        images: candidate.images, logo: candidate.logo, video: candidate.video,
+        music: features.music ? candidate.music : undefined, themeArtwork: candidate.eventType === "compleanno" ? candidate.themeArtwork : undefined, themeBadge: candidate.eventType === "compleanno" ? candidate.themeBadge : undefined, themeCharacter: candidate.eventType === "compleanno" ? candidate.themeCharacter : undefined
+      }, features.music, candidate.eventType === "compleanno" && candidate.themeRights === "confirmed")) {
+        setNotice("I media condivisi possono occupare fino a 2,7 MB in totale. Usa un formato supportato e riduci le dimensioni.");
+        return;
+      }
+      if (themeFile) {
+        setActive((current) => current.id === active.id && current.eventType === "compleanno" && current.themeRights === "confirmed"
+          ? { ...current, ...patch, publishedLink: undefined }
+          : current);
+      } else {
+        update({ ...patch, publishedLink: undefined });
+      }
+    } catch {
+      setNotice("Impossibile leggere il file. Selezionalo di nuovo.");
+    } finally {
+      event.target.value = "";
+    }
   }
 
   async function persist(openResult = false) {
     setBusy("save");
     try {
       const normalized = normalizeInvitation(active);
+      if (!normalized.names) {
+        setNotice("Inserisci i nomi prima di generare l’invito.");
+        return;
+      }
       let invitation = {
         ...normalized,
         id: active.id.startsWith("demo") ? createId() : active.id,
         slug: uniqueSlug(slugify(normalized.names), active.id),
         createdAt: active.createdAt || new Date().toISOString(),
-        visits: active.visits || Math.floor(450 + Math.random() * 1800)
+        visits: active.id.startsWith("demo") ? 0 : (active.visits ?? 0)
       };
       let next = saveInvitation(invitation);
       if (!publishedInviteCode(invitation, publicPlan)) {
@@ -255,17 +284,22 @@ export function StudioApp() {
           const response = await fetch("/api/share", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ payload, plan: publicPlan })
+            body: JSON.stringify({
+              payload, plan: publicPlan,
+              media: { images: invitation.images, logo: invitation.logo, video: invitation.video,
+                music: features.music ? invitation.music : undefined, themeArtwork: publicPlan === "premium" ? invitation.themeArtwork : undefined,
+                themeBadge: publicPlan === "premium" ? invitation.themeBadge : undefined, themeCharacter: publicPlan === "premium" ? invitation.themeCharacter : undefined }
+            })
           });
           if (!response.ok) throw new Error("Link breve non disponibile");
           const { code } = await response.json() as { code: string };
           if (!shareCodePattern.test(code)) throw new Error("Codice non valido");
-          invitation = { ...invitation, publishedLink: { code, payload, plan: publicPlan } };
+          invitation = { ...invitation, publishedLink: { code, payload, plan: publicPlan, mediaIncluded: true } };
           next = saveInvitation(invitation);
         } catch {
           setActive(invitation);
           setInvitations(next);
-          setNotice("Invito salvato. Il link breve non è disponibile adesso. Riprova con Genera invito.");
+          setNotice("Invito salvato su questo dispositivo. Il link standard include testi e stile. Per condividere anche i media, riprova con Genera invito.");
           if (openResult) window.location.assign(`/invite/${invitation.slug}?p=${publicPlan}&editor=1&short=unavailable`);
           return;
         }
@@ -413,14 +447,19 @@ export function StudioApp() {
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-5 sm:px-6">
           <div className="flex items-center gap-3">
             <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#15151b] text-white"><SparkIcon /></div>
-            <h1 className="text-base font-semibold">Invitation Creator PRO</h1>
+            <h1 className="text-base font-semibold">Invitation PRO</h1>
           </div>
-          <div className="flex w-fit rounded-full border border-black/10 bg-white p-1">
-            {(["free", "premium"] as ProductPlan[]).map((item) => (
-              <button key={item} onClick={() => setPlan(item)} aria-pressed={plan === item} className={`min-h-10 rounded-full px-4 text-xs font-semibold ${plan === item ? "bg-black text-white" : "text-black/55"}`}>
-                {planFeatures[item].label}
-              </button>
-            ))}
+          <div className="flex flex-wrap items-center gap-2">
+            <a href={`/demo/${defaultInvitation.slug}`} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-2 rounded-full border border-black/10 bg-white px-4 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
+              <Eye size={16} aria-hidden="true" /> Vedi una demo
+            </a>
+            <div className="flex w-fit rounded-full border border-black/10 bg-white p-1">
+              {(["free", "premium"] as ProductPlan[]).map((item) => (
+                <button key={item} onClick={() => setPlan(item)} aria-pressed={plan === item} className={`min-h-10 rounded-full px-4 text-xs font-semibold ${plan === item ? "bg-black text-white" : "text-black/55"}`}>
+                  {planFeatures[item].label}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
       </header>
@@ -445,10 +484,17 @@ export function StudioApp() {
           <Panel title="Demo commerciali" icon={<Eye size={17} />}>
             <div className="space-y-2">
               {demoInvitations.map((demo) => (
-                <button key={demo.id} onClick={() => { setActive(demo); setNotice(`Demo caricata: ${demo.names}. Link e QR sono pronti per la preview.`); }} className="w-full rounded-2xl border border-black/10 bg-white p-3 text-left transition hover:-translate-y-0.5 hover:border-black/30">
+                <div key={demo.id} className="rounded-2xl border border-black/10 bg-white p-3">
                   <div className="text-sm font-semibold">{demo.names}</div>
-                  <div className="mt-1 text-xs capitalize text-black/52">{demo.eventType.replace("-", " ")} - {demo.place}</div>
-                </button>
+                  <div className="mt-1 text-xs capitalize text-black/60">{demo.eventType.replace("-", " ")} · {demo.place}</div>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    <a href={`/demo/${demo.slug}`} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center rounded-xl bg-black px-3 text-xs font-semibold text-white">Vedi demo</a>
+                    <button type="button" disabled={!hydrated} onClick={() => {
+                      setActive(editableInvitation(demo));
+                      setNotice(`Esempio caricato nell’editor: ${demo.names}.`);
+                    }} className="min-h-11 rounded-xl border border-black/10 px-3 text-xs font-semibold disabled:opacity-60">Usa come base</button>
+                  </div>
+                </div>
               ))}
             </div>
           </Panel>
@@ -491,24 +537,38 @@ export function StudioApp() {
           <details className="rounded-2xl border border-black/10 bg-white p-3">
             <summary className="cursor-pointer text-sm font-semibold">Foto, video e musica</summary>
           <Panel title="Carica file" icon={<Upload size={17} />}>
-            <p className="mb-3 text-sm text-black/65">Foto, video e musica sono visibili su questo dispositivo. Il link condiviso include i testi e lo stile dell’invito.</p>
-            <FileInput label="Foto / immagini evento" accept="image/*" multiple onChange={(event) => readFiles(event, "images")} />
-            <FileInput label="Logo" accept="image/*" onChange={(event) => readFiles(event, "logo")} />
-            <FileInput label="Video breve" accept="video/*" onChange={(event) => readFiles(event, "video")} />
-            <FileInput label="Musica MP3" accept="audio/*" onChange={(event) => readFiles(event, "music")} />
+            <p className="mb-3 text-sm text-black/65">Il link breve include anche i media. Scegli fino a sei immagini JPEG, PNG o WebP, video MP4 o WebM e musica MP3 o M4A. Le foto vengono ridotte nel browser. Foto, video e musica condivisi possono occupare fino a 2,7 MB in totale.</p>
+            <FileInput label="Foto / immagini evento" accept="image/jpeg,image/png,image/webp" multiple onChange={(event) => readFiles(event, "images")} />
+            <FileInput label="Logo" accept="image/jpeg,image/png,image/webp" onChange={(event) => readFiles(event, "logo")} />
+            <FileInput label="Video breve" accept="video/mp4,video/webm" onChange={(event) => readFiles(event, "video")} />
+            <FileInput label="Musica MP3 o M4A" accept="audio/mpeg,audio/mp4,audio/x-m4a,.m4a" onChange={(event) => readFiles(event, "music")} />
             {active.images.length > 0 && (
               <div className="mt-3 grid grid-cols-3 gap-2">
                 {active.images.slice(0, 6).map((image, index) => (
-                  <img key={`${image.slice(0, 24)}-${index}`} className="aspect-square rounded-2xl object-cover" src={image} alt="" />
+                  <div key={`${image.slice(0, 24)}-${index}`} className="relative">
+                    <img className="aspect-square w-full rounded-2xl object-cover" src={image} alt="" />
+                    <button type="button" className="absolute right-1 top-1 grid h-11 w-11 place-items-center rounded-full bg-white text-black shadow"
+                      aria-label={`Rimuovi foto ${index + 1}`}
+                      onClick={() => update({ images: active.images.filter((_, position) => position !== index), publishedLink: undefined })}>
+                      <Trash2 size={16} aria-hidden="true" />
+                    </button>
+                  </div>
                 ))}
               </div>
             )}
-            {active.music && <div className="mt-3 rounded-2xl bg-black/[.04] p-3 text-xs text-black/60">Musica caricata. Sara controllabile nella pagina invito.</div>}
+            {(["logo", "video", "music"] as const).map((field) => active[field] && (
+              <button key={field} type="button" className="mr-2 mt-2 min-h-11 rounded-xl border px-3 text-sm"
+                onClick={() => update({ [field]: undefined, publishedLink: undefined })}>
+                {field === "logo" ? "Rimuovi logo" : field === "video" ? "Rimuovi video" : "Rimuovi musica"}
+              </button>
+            ))}
           </Panel>
           </details>
         </aside>
 
         <section className="space-y-4">
+          <OrganizerRsvp key={active.id} code={active.publishedLink?.code} />
+          {plan === "premium" && active.eventType === "compleanno" && <BirthdayConfigurator invitation={active} update={update} readMedia={(event, slot) => readFiles(event, slot)} />}
           <Panel title="Personalizzazione contenuti" icon={<FileText size={17} />}>
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="Nomi" maxLength={86} value={active.names} onChange={(value) => update({ names: value })} />
@@ -528,8 +588,8 @@ export function StudioApp() {
             {generatedCopy.writingOpening && <p className="mt-2 text-sm text-black/65">{generatedCopy.writingOpening}</p>}
 
             <label className="mt-3 block text-sm font-medium">
-              Descrizione intelligente
-              <textarea value={active.description} maxLength={620} onChange={(event) => update({ description: event.target.value })} className="mt-2 min-h-28 w-full rounded-2xl border border-black/10 bg-white p-4 leading-7 outline-none focus:border-black/40" />
+              Descrizione
+              <textarea aria-label="Descrizione" value={active.description} maxLength={620} onChange={(event) => update({ description: event.target.value })} className="mt-2 min-h-28 w-full rounded-2xl border border-black/10 bg-white p-4 leading-7 outline-none focus:border-black/40" />
             </label>
             <label className="mt-3 block text-sm font-medium">
               La nostra storia
@@ -555,6 +615,26 @@ export function StudioApp() {
                     onInput={(event) => update({ envelopeColor: event.currentTarget.value })}
                     className="h-11 w-16 cursor-pointer rounded-lg border border-black/10 bg-white p-1" />
                 </label>
+                <label className="mt-3 flex items-center justify-between gap-4">
+                  Colore del sigillo
+                  <input type="color" value={active.sealColor ?? defaultSealColor}
+                    onInput={(event) => update({ sealColor: event.currentTarget.value })}
+                    className="h-11 w-16 cursor-pointer rounded-lg border border-black/10 bg-white p-1" />
+                </label>
+                <label className="mt-3 flex items-center justify-between gap-4">
+                  Monogramma del sigillo
+                  <input value={active.sealMonogram ?? ""} placeholder="Iniziali" maxLength={3}
+                    onChange={(event) => update({ sealMonogram: cleanSealMonogram(event.currentTarget.value) })}
+                    className="h-11 w-20 rounded-lg border border-black/10 bg-white px-2 text-center" />
+                </label>
+                <label className="mt-3 flex items-center justify-between gap-4">
+                  Ritmo dell’apertura
+                  <select value={active.openingSpeed ?? "elegante"}
+                    onChange={(event) => update({ openingSpeed: event.currentTarget.value as Invitation["openingSpeed"] })}
+                    className="min-h-11 rounded-lg border border-black/10 bg-white px-2 capitalize">
+                    {Object.keys(openingSpeeds).map((speed) => <option key={speed} value={speed}>{speed}</option>)}
+                  </select>
+                </label>
                 <div className="mt-2 flex flex-wrap gap-2">
                   {[
                     ["Rosa cipria", defaultEnvelopeColor], ["Avorio", "#eee4ce"], ["Verde salvia", "#688477"],
@@ -574,7 +654,7 @@ export function StudioApp() {
                 <AlertTriangle className="mt-1 shrink-0" size={17} />
                 <span>
                   {status.missing.length > 0 ? `Campi da completare: ${status.missing.join(", ")}. ` : ""}
-                  {status.pastDate ? "La data e nel passato: invito valido, countdown a zero." : ""}
+                  {status.pastDate ? "La data è nel passato. Il link resta disponibile." : ""}
                 </span>
               </div>
             )}
@@ -618,6 +698,17 @@ export function StudioApp() {
               );})}
             </div>
           </details>
+          <details onToggle={(event) => setShowPreview(event.currentTarget.open)} className="rounded-[26px] border border-black/10 bg-white p-4">
+            <summary className="cursor-pointer py-1 text-sm font-semibold">Anteprima compatta</summary>
+            {showPreview && (
+              <div className="mx-auto mt-4 max-w-[390px]">
+                {active.opening && active.opening !== "direct" && features.premiumAnimations && !replayOpening && (
+                  <button type="button" className="mb-3 min-h-11 underline underline-offset-4" onClick={() => setReplayOpening(true)}>Riproduci l’apertura</button>
+                )}
+                {replayOpening ? <InvitationOpening invitation={active} compact onOpen={() => setReplayOpening(false)} /> : <TemplateStage invitation={active} compact plan={plan} />}
+              </div>
+            )}
+          </details>
           <div className="fixed inset-x-0 bottom-0 z-30 space-y-2 border-t border-black/10 bg-[#fbfaf7] px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:static sm:border-0 sm:p-0">
             <button type="button" disabled={!hydrated || busy === "save"} onClick={() => persist(true)} className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#15151b] px-6 text-sm font-semibold text-white disabled:opacity-60 sm:w-auto">
               <Play size={17} /> {busy === "save" ? "Generazione in corso…" : "Genera invito"}
@@ -656,13 +747,13 @@ export function StudioApp() {
                   <div className="flex items-center justify-between gap-3">
                     <div className="min-w-0">
                       <div className="text-sm font-semibold">{item.names}</div>
-                      <div className="text-xs capitalize text-black/50">{item.eventType.replace("-", " ")} · {item.visits} visite</div>
+                      <div className="text-xs capitalize text-black/50">{item.eventType.replace("-", " ")} </div>
                     </div>
                     <div className="h-10 w-10 shrink-0 rounded-xl" style={{ background: palettes[item.palette as keyof typeof palettes]?.soft ?? "#eee" }} />
                   </div>
                   <div className="mt-3 grid grid-cols-2 gap-2">
                     <a className="inline-flex items-center justify-center gap-1 rounded-xl bg-black px-2 py-2 text-xs font-semibold text-white" href={inviteUrl(item)} target="_blank" rel="noreferrer"><Eye size={13} /> Vedi</a>
-                    <button className="inline-flex items-center justify-center gap-1 rounded-xl border border-black/10 px-2 py-2 text-xs font-semibold" onClick={() => { setActive(item); setNotice(`Invito "${item.names}" caricato in modifica.`); }}><FileText size={13} /> Modifica</button>
+                    <button className="inline-flex items-center justify-center gap-1 rounded-xl border border-black/10 px-2 py-2 text-xs font-semibold" onClick={() => { setActive(editableInvitation(item)); setNotice(`Invito "${item.names}" caricato in modifica.`); }}><FileText size={13} /> Modifica</button>
                     <button className="inline-flex items-center justify-center gap-1 rounded-xl border border-black/10 px-2 py-2 text-xs font-semibold" onClick={() => copyLink(item)}><Copy size={13} /> Link</button>
                     <button className="inline-flex items-center justify-center gap-1 rounded-xl border border-black/10 px-2 py-2 text-xs font-semibold" onClick={() => downloadQrFor(item)}><QrCode size={13} /> QR</button>
                     <button className="col-span-2 inline-flex items-center justify-center gap-1 rounded-xl border border-[#b35f42]/20 bg-[#fff4ef] px-2 py-2 text-xs font-semibold text-[#7a3926]" onClick={() => removeInvitation(item)}><Trash2 size={13} /> Elimina</button>
@@ -680,7 +771,7 @@ export function StudioApp() {
       </section>
 
       <div aria-hidden="true" ref={(node) => { if (node) node.inert = true; }} id="export-stage" className="pointer-events-none absolute right-full top-0 w-[390px]">
-        <TemplateStage invitation={active} compact plan={plan} />
+        <TemplateStage invitation={active} compact plan={plan} capture />
       </div>
     </main>
   );
@@ -706,10 +797,10 @@ function Field({ label, value, onChange, type = "text", maxLength }: { maxLength
 
 function FileInput({ label, ...props }: React.InputHTMLAttributes<HTMLInputElement> & { label: string }) {
   return (
-    <label className="mb-2 flex cursor-pointer items-center justify-between rounded-2xl border border-black/10 bg-white px-4 py-3 text-sm">
+    <label className="relative mb-2 flex cursor-pointer items-center justify-between rounded-2xl border border-black/10 bg-white px-4 py-3 text-sm focus-within:ring-2 focus-within:ring-indigo-700 focus-within:ring-offset-2">
       <span>{label}</span>
-      <Upload size={15} />
-      <input className="hidden" type="file" {...props} />
+      <Upload size={15} aria-hidden="true" />
+      <input className="sr-only" type="file" {...props} />
     </label>
   );
 }
@@ -780,6 +871,9 @@ function PremiumQrCard({
           <Action onClick={onDownload} icon={<Download size={16} />} label={busy === "qr" ? "Preparo" : "Scarica QR"} />
           <a className="inline-flex items-center justify-center gap-2 rounded-2xl bg-black px-3 py-3 text-sm font-semibold text-white" href={whatsappShareUrl} target="_blank" rel="noreferrer">
             <MessageCircle size={16} /> WhatsApp
+          </a>
+          <a className="col-span-2 inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl border border-black/10 px-3 text-sm font-semibold" href={emailInviteLink(active, shareUrl)}>
+            <Mail size={16} aria-hidden="true" /> Invia via email
           </a>
         </div>
       </div>

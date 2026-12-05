@@ -12,7 +12,8 @@ export const invitationFonts = [
   { name: "Great Vibes", family: '"Great Vibes", cursive', weight: 400 },
   { name: "Cinzel", family: '"Cinzel", Georgia, serif', weight: 400 },
   { name: "Libre Baskerville", family: '"Libre Baskerville", Georgia, serif', weight: 400 },
-  { name: "Caveat", family: '"Caveat", cursive', weight: 400 }
+  { name: "Caveat", family: '"Caveat", cursive', weight: 400 },
+  { name: "Coordinato all’evento", family: '"Cormorant Garamond", Georgia, serif', weight: 400 }
 ] as const;
 
 export function getInvitationFont(name: string) {

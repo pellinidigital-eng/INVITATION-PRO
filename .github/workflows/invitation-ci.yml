@@ -1,0 +1,49 @@
+name: Invitation PRO CI
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: npm install --no-audit --no-fund --no-save --package-lock=false playwright@1.62.1
+      - run: node --test tests/shared-media.test.cjs
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium webkit
+      - name: Mobile touch and animation recovery
+        run: |
+          npm run start -- --hostname 127.0.0.1 --port 3322 > /tmp/invitation-ci-next.log 2>&1 &
+          for attempt in {1..20}; do
+            if curl -fsS http://127.0.0.1:3322/demo/mario-giulia -o /dev/null 2>/dev/null; then break; fi
+            sleep 1
+          done
+          if ! curl -fsS http://127.0.0.1:3322/demo/mario-giulia -o /dev/null; then
+            cat /tmp/invitation-ci-next.log
+            echo '::error title=Local preview::Next.js failed to serve the demo'
+            exit 1
+          fi
+          failed=0
+          for engine in chromium webkit; do
+            output=$(mktemp)
+            if ! (INVITATION_BROWSER="$engine" node tests/envelope-opening.cjs && INVITATION_BROWSER="$engine" node tests/birthday-opening.cjs && INVITATION_BROWSER="$engine" node tests/birthday-variants.cjs) > "$output" 2>&1; then
+              details=$(tail -c 1900 "$output")
+              details=${details//%/%25}
+              details=${details//$'\n'/%0A}
+              details=${details//$'\r'/%0D}
+              printf '::error title=Playwright %s::%s\n' "$engine" "$details"
+              failed=1
+            fi
+            cat "$output"
+          done
+          exit "$failed"

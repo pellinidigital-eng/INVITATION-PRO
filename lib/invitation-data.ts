@@ -63,6 +63,8 @@ export const invitationOpenings = {
 } as const;
 
 export const defaultEnvelopeColor = "#d5a8a5";
+export const defaultSealColor = "#8f374a";
+export const openingSpeeds = { rapida: 0.72, elegante: 1, cinematografica: 1.35 } as const;
 export const envelopeColorPattern = /^#[0-9a-f]{6}$/i;
 
 export type Invitation = {
@@ -78,6 +80,31 @@ export type Invitation = {
   story?: string;
   opening?: keyof typeof invitationOpenings;
   envelopeColor?: string;
+  sealColor?: string;
+  sealMonogram?: string;
+  birthdayVariant?: import("./birthday-variants").BirthdayVariantId;
+  themeRights?: "confirmed";
+  themeArtwork?: string;
+  themeBadge?: string; themeCharacter?: string;
+  birthdayTheme?: import("./birthday-themes").BirthdayThemeId;
+  footballPalette?: import("./birthday-themes").FootballPalette;
+  birthdayAge?: string;
+  balloonNumber?: string;
+  balloonMode?: keyof typeof import("./birthday-themes").balloonModes;
+  balloonMaterial?: keyof typeof import("./birthday-themes").balloonMaterials;
+  balloonColor?: string;
+  birthdayPrimary?: string;
+  birthdaySecondary?: string;
+  birthdayBackground?: keyof typeof import("./birthday-themes").birthdayBackgrounds;
+  birthdayBurst?: keyof typeof import("./birthday-themes").birthdayBursts;
+  birthdayFrame?: keyof typeof import("./birthday-themes").birthdayFrames;
+  birthdayDecoration?: keyof typeof import("./birthday-themes").birthdayDecorations;
+  birthdayCountdown?: keyof typeof import("./birthday-themes").birthdayCountdowns;
+  birthdayButton?: keyof typeof import("./birthday-themes").birthdayButtons;
+  birthdaySeparator?: keyof typeof import("./birthday-themes").birthdaySeparators;
+  birthdayFarewell?: string;
+  birthdaySound?: "on";
+  openingSpeed?: keyof typeof openingSpeeds;
   dressCode: string;
   whatsapp: string;
   palette: string;
@@ -85,7 +112,7 @@ export type Invitation = {
   style: string;
   tone: string;
   writingStyle?: import("./writing-styles").WritingStyle;
-  publishedLink?: { code: string; payload: string; plan: ProductPlan };
+  publishedLink?: { code: string; payload: string; plan: ProductPlan; mediaIncluded?: boolean };
   images: string[];
   logo?: string;
   video?: string;
@@ -480,7 +507,7 @@ export const defaultInvitation: Invitation = {
   eventType: "matrimonio",
   template: "lumiere",
   names: "Mario & Giulia",
-  date: "2026-09-18",
+  date: "2027-09-18",
   time: "17:30",
   place: "Villa Aurelia, Roma",
   description: "Una sera di settembre tra giardino, cena sotto le luci e musica fino a tardi.",
@@ -491,22 +518,39 @@ export const defaultInvitation: Invitation = {
   style: "Elegante",
   tone: "Emozionale",
   images: [],
-  visits: 1284,
+  visits: 0,
   createdAt: "2026-01-01T00:00:00.000Z"
+};
+
+export const blankInvitation: Invitation = {
+  ...defaultInvitation,
+  slug: "nuovo-invito",
+  names: "",
+  font: "Coordinato all’evento",
+  date: "",
+  time: "",
+  place: "",
+  description: "",
+  dressCode: "",
+  whatsapp: "",
+  visits: 0,
+  opening: "envelope"
 };
 
 export const demoInvitations: Invitation[] = [
   {
     ...defaultInvitation,
-    images: [demoImage("MARIO & GIULIA", "#fbfaf7", "#b88a44", "#56685c")]
+    opening: "envelope",
+    images: [],
   },
   {
     id: "demo-birthday",
     slug: "sofia-30",
+    opening: "balloon",
     eventType: "compleanno",
     template: "playful",
     names: "Sofia 30",
-    date: "2026-07-12",
+    date: "2027-07-12",
     time: "20:30",
     place: "Terrazza Triennale, Milano",
     description: "Un rooftop estivo, cocktail curati, playlist elegante e una torta che arriva quando la citta si accende.",
@@ -516,17 +560,18 @@ export const demoInvitations: Invitation[] = [
     font: "Soft rounded",
     style: "Cartoon",
     tone: "Giocoso",
-    images: [demoImage("SOFIA 30", "#f6fbff", "#5d93bd", "#f0b15d")],
-    visits: 936,
+    images: [],
+    visits: 0,
     createdAt: "2026-01-02T00:00:00.000Z"
   },
   {
     id: "demo-baptism",
     slug: "battesimo-ludovica",
+    opening: "envelope",
     eventType: "battesimo",
     template: "botanica",
     names: "Ludovica",
-    date: "2026-06-07",
+    date: "2027-06-07",
     time: "11:00",
     place: "Chiesa di Santa Maria in Trastevere, Roma",
     description: "Una celebrazione raccolta, pranzo in giardino e piccoli dettagli pensati per la famiglia.",
@@ -536,8 +581,8 @@ export const demoInvitations: Invitation[] = [
     font: "Editorial serif",
     style: "Botanico",
     tone: "Dolce",
-    images: [demoImage("LUDOVICA", "#f5f9f3", "#2f7661", "#c49252")],
-    visits: 712,
+    images: [],
+    visits: 0,
     createdAt: "2026-01-03T00:00:00.000Z"
   },
   {
@@ -546,7 +591,7 @@ export const demoInvitations: Invitation[] = [
     eventType: "business",
     template: "executive",
     names: "Founders Night Rome",
-    date: "2026-10-22",
+    date: "2027-10-22",
     time: "18:45",
     place: "The Hoxton, Roma",
     description: "Una serata privata per founder, investitori e operatori digitali con keynote breve, tavoli tematici e networking selezionato.",
@@ -556,16 +601,11 @@ export const demoInvitations: Invitation[] = [
     font: "Modern grotesk",
     style: "Business",
     tone: "Professionale",
-    images: [demoImage("FOUNDERS", "#f7f8f8", "#365f6b", "#b35f42")],
-    visits: 1840,
+    images: [],
+    visits: 0,
     createdAt: "2026-01-04T00:00:00.000Z"
   }
 ];
-
-function demoImage(label: string, bg: string, accent: string, accent2: string) {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1600"><defs><linearGradient id="g" x1="0" x2="1" y1="0" y2="1"><stop stop-color="${bg}"/><stop offset=".58" stop-color="${accent}" stop-opacity=".72"/><stop offset="1" stop-color="${accent2}"/></linearGradient><filter id="n"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter></defs><rect width="1200" height="1600" fill="url(#g)"/><rect width="1200" height="1600" fill="#fff" opacity=".16" filter="url(#n)"/><circle cx="920" cy="280" r="190" fill="#fff" opacity=".22"/><circle cx="250" cy="1280" r="240" fill="#fff" opacity=".16"/><path d="M160 1040c180-260 360-330 545-210 122 79 226 82 335 8" fill="none" stroke="#fff" stroke-width="22" opacity=".35" stroke-linecap="round"/><text x="90" y="190" font-family="Georgia,serif" font-size="88" fill="#15151b" opacity=".82">${label.replace(/&/g, "&amp;")}</text><text x="92" y="270" font-family="Arial,sans-serif" font-size="28" letter-spacing="8" fill="#15151b" opacity=".52">PREMIUM EVENT VISUAL</text></svg>`;
-  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
-}
 
 export const planFeatures = {
   free: {

@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import type React from "react";
 import "@fontsource/playfair-display/latin-500.css";
 import "@fontsource/cormorant-garamond/latin-400.css";
@@ -12,17 +12,19 @@ import "@fontsource/libre-baskerville/latin-400.css";
 import "@fontsource/caveat/latin-400.css";
 import "./globals.css";
 
+export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover" };
+
 export const metadata: Metadata = {
   title: {
-    default: "Invitation Creator PRO",
-    template: "%s | Invitation Creator PRO"
+    default: "Invitation PRO",
+    template: "%s | Invitation PRO"
   },
-  description: "Premium digital invitation studio for animated event experiences.",
-  applicationName: "Invitation Creator PRO",
+  description: "Crea inviti digitali animati e condividili con i tuoi ospiti.",
+  applicationName: "Invitation PRO",
   manifest: "/manifest.webmanifest",
   openGraph: {
-    title: "Invitation Creator PRO",
-    description: "Create premium animated digital invitations with QR, RSVP and export tools.",
+    title: "Invitation PRO",
+    description: "Inviti digitali animati di PelliniDigital.",
     type: "website",
     locale: "it_IT"
   },
