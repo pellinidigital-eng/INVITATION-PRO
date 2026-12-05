@@ -1,3 +1,4 @@
+import BaptismWaterEmblem from "./BaptismWaterEmblem";
 import { useEffect, useState, type CSSProperties } from "react";
 import { defaultEnvelopeColor, defaultSealColor, envelopeColorPattern, type Invitation, palettes } from "@/lib/invitation-data";
 import { safeDate } from "@/lib/event-time";
@@ -67,7 +68,9 @@ export function CeremonyEnvelope({ invitation, compact, opening, duration, onSta
         {folds.map(({ side, outline }) => (
           <div key={side} className={`ceremony-fold ceremony-fold--${side}`}>
             <div className="ceremony-fold__paper" style={{ clipPath: outline }}>
-              {design.motif === "botanical"
+              {design.motif === "baptism-water"
+                ? <BaptismWaterEmblem className="ceremony-fold__relief" />
+                : design.motif === "botanical"
                 ? <img src="/openings/botanical-relief.webp" alt="" className="ceremony-fold__relief" />
                 : <span className="ceremony-fold__mark">{design.ornament}</span>}
             </div>

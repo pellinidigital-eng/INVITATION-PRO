@@ -1,4 +1,5 @@
 const assert = require('node:assert/strict');
+const { createHash } = require('node:crypto');
 const { mkdir } = require('node:fs/promises');
 const { join } = require('node:path');
 const { chromium, webkit, devices } = require('playwright');
@@ -7,11 +8,11 @@ const origin = process.env.INVITATION_TEST_URL || 'http://127.0.0.1:3322';
 const engine = process.env.INVITATION_BROWSER || 'chromium';
 const screenshots = process.env.BIRTHDAY_VARIANT_SCREENSHOTS;
 const variants = [
-  'squadra', 'ragnatela', 'pantera', 'cremisi', 'smeraldo', 'tuono', 'aviazione', 'corte', 'sorelle', 'mezzanotte', 'biblioteca', 'fondale', 'aurora',
+  'cremisi', 'smeraldo', 'tuono', 'aviazione', 'mezzanotte', 'biblioteca', 'fondale', 'aurora',
   'lanterne', 'ghiaccio', 'inverno', 'bianconera', 'nerazzurra', 'rossonera', 'azzurra', 'giallorossa'
 ];
 const clubs = { bianconera:"juventus", nerazzurra:"inter", rossonera:"milan", azzurra:"napoli", giallorossa:"roma" };
-const artworks = { squadra:"cremisi", ragnatela:"aviazione", pantera:"tuono", corte:"mezzanotte", sorelle:"ghiaccio" };
+const pending = { squadra:["supereroi","cremisi"], ragnatela:["supereroi","aviazione"], pantera:["supereroi","tuono"], corte:["principesse","mezzanotte"], sorelle:["principesse","ghiaccio"] };
 const venues = variants.map(variant => clubs[variant] ? `calcio-${clubs[variant]}` : `variante-${variant}`);
 
 async function run() {
@@ -31,12 +32,17 @@ async function run() {
     })));
     if (screenshots) await page.screenshot({path:join(screenshots,'catalogo.png'), fullPage:true});
 
+    const artworkHashes = new Set();
     for (const [index, variant] of variants.entries()) {
-      const expected = `/demo/birthday-variant-${artworks[variant] ?? variant}.webp`;
+      const expected = `/demo/birthday-variant-${variant}.webp`;
       const path = links[index];
       const picture = await page.request.get(origin + expected);
       assert.equal(picture.headers()['content-type'], 'image/webp');
-      assert.ok((await picture.body()).length <= 150_000, `Artwork exceeds its size budget: ${expected}`);
+      const bytes = await picture.body();
+      assert.ok(bytes.length <= 150_000, `Artwork exceeds its size budget: ${expected}`);
+      const hash = createHash("sha256").update(bytes).digest("hex");
+      assert.ok(!artworkHashes.has(hash), `Artwork is duplicated: ${expected}`);
+      artworkHashes.add(hash);
       assert.equal((await page.goto(origin + path)).status(), 200, path);
       const opening = page.locator('.bday-opening');
       await opening.waitFor();
@@ -69,6 +75,21 @@ async function run() {
       if (screenshots) await page.screenshot({path:join(screenshots,`invito-${variant}.png`)});
       console.log(`PASS ${engine}: ${path}, touchscreen, opening and cover artwork, viewport`);
     }
+
+    for (const [id, [theme, artwork]] of Object.entries(pending)) {
+      const knownDemo = await page.request.get(`${origin}/demo/compleanno-variante-${id}`);
+      assert.equal(knownDemo.status(), 200, `Direct unlisted demo no longer resolves: ${id}`);
+      const existing = Buffer.from(JSON.stringify({
+        eventType:'compleanno', names:'Sofia', opening:'balloon', birthdayTheme:theme, birthdayVariant:id
+      })).toString('base64url');
+      await page.goto(`${origin}/invite/local-test?p=premium&d=${existing}`);
+      const stage = page.locator('.bday-opening');
+      assert.equal(await stage.getAttribute('data-birthday-variant'), id);
+      await stage.getByRole('button',{name:/Fai scoppiare il palloncino/}).first().tap();
+      await page.getByRole('heading',{name:'Sofia',exact:true}).waitFor();
+      assert.equal(await page.locator('.bday-cover-art').getAttribute('src'), `/demo/birthday-variant-${artwork}.webp`);
+    }
+    console.log(`PASS ${engine}: pending demo routes remain unlisted; older demo and invite links still work`);
 
     const mixed = Buffer.from(JSON.stringify({
       eventType:'compleanno', names:'Sofia', opening:'balloon', birthdayTheme:'calcio',

@@ -593,3 +593,17 @@ button.bday-balloon:focus-visible {outline:3px solid var(--bday-ink);outline-off
   letter-spacing:.11em;
   text-transform:uppercase;
 }
+
+/* Battesimo: Fonte di luce. The same custom emblem ties the envelope and invitation together. */
+.ceremony-screen[data-ceremony-motif="baptism-water"]:not(.ceremony-screen--compact) { width:100%; }
+[data-ceremony-motif="baptism-water"] .ceremony-fold__relief { height:auto; width:clamp(8rem,40vmin,18rem); filter:drop-shadow(0 1px 1px #fff5); }
+[data-ceremony-motif="baptism-water"] .ceremony-light { background:radial-gradient(ellipse at center,#fffdf6,#d6e8dfd9 16%,transparent 68%); }
+[data-ceremony-motif="baptism-water"] .ceremony-card { background:radial-gradient(ellipse at 50% 15%,#f9f2dfb8,transparent 56%),var(--paper-color); }
+[data-ceremony-motif="baptism-water"] .ceremony-card__border { border-radius:min(8vw,3rem) min(8vw,3rem) .5rem .5rem; }
+[data-ceremony-motif="baptism-water"] .ceremony-card__save { font:500 clamp(2.4rem,9.5vmin,5rem)/1.04 "Cormorant Garamond",Georgia,serif; max-width:100%; text-wrap:balance; }
+.guest-paper[data-event-motif="baptism-water"] .guest-front { background:radial-gradient(ellipse at 50% 16%,#f9f2dfbe,transparent 64%); }
+.guest-paper[data-event-motif="baptism-water"] .guest-front::before { opacity:.14; }
+.guest-baptism-emblem { width:clamp(7rem,38vw,13rem); height:auto; margin:0 auto .65rem; }
+.guest-paper--compact .guest-baptism-emblem { width:6.5rem; }
+.guest-paper[data-event-motif="baptism-water"] :is(.guest-details,.guest-rsvp) { border-radius:1.5rem 1.5rem .35rem .35rem; background:linear-gradient(180deg,#f8f2e79c,transparent); }
+.guest-paper[data-event-motif="baptism-water"] .guest-rsvp :is(input,select,button):focus-visible { outline:2px solid currentColor; outline-offset:3px; }

@@ -1,5 +1,5 @@
 import type { ChangeEvent } from "react";
-import { birthdayVariantFor, birthdayVariants, birthdayVariantArtwork, type BirthdayVariantId } from "@/lib/birthday-variants";
+import { birthdayVariantFor, availableBirthdayVariants, birthdayVariantArtwork, type BirthdayVariantId } from "@/lib/birthday-variants";
 import { BirthdayBalloons } from "@/components/BirthdayOpening";
 import { balloonMaterials, balloonModes, birthdayArt, birthdayBackgrounds, birthdayBursts, birthdayButtons, birthdayCountdowns, birthdayDecorations, birthdayFrames, birthdaySeparators, birthdayThemes, defaultBirthdayTheme, footballPalettes, resolveBirthday, type BirthdayThemeId } from "@/lib/birthday-themes";
 import type { Invitation } from "@/lib/invitation-data";
@@ -22,7 +22,7 @@ export function BirthdayConfigurator({ invitation, update, readMedia }: {
 }) {
   const themeId = invitation.birthdayTheme ?? defaultBirthdayTheme;
   const theme = resolveBirthday(invitation);
-  const variants = Object.entries(birthdayVariants).filter(([, variant]) => variant.family === themeId);
+  const variants = availableBirthdayVariants.filter(([, variant]) => variant.family === themeId);
   function selectTheme(id: BirthdayThemeId, variant?: BirthdayVariantId) {
     update({ birthdayVariant:variant, birthdayTheme:id, opening:"balloon", font:"Coordinato all’evento", footballPalette:undefined,
       balloonMode:undefined, balloonMaterial:undefined, balloonColor:undefined, birthdayPrimary:undefined, birthdaySecondary:undefined,
@@ -43,8 +43,8 @@ export function BirthdayConfigurator({ invitation, update, readMedia }: {
     </div>
     {variants.length > 0 && <div className="grid grid-cols-2 gap-2 sm:grid-cols-3" aria-label="Ambientazioni">
       {variants.map(([id,item]) => <button key={id} type="button" aria-pressed={invitation.birthdayVariant === id}
-          onClick={() => selectTheme(themeId,id as BirthdayVariantId)} className="overflow-hidden rounded-lg border border-black/15 text-left aria-pressed:ring-2 aria-pressed:ring-indigo-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-700">
-          <img src={`/demo/birthday-${birthdayVariantArtwork(id as BirthdayVariantId)}.webp`} alt="" loading="lazy" className="aspect-[4/3] w-full object-cover" />
+          onClick={() => selectTheme(themeId,id)} className="overflow-hidden rounded-lg border border-black/15 text-left aria-pressed:ring-2 aria-pressed:ring-indigo-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-700">
+          <img src={`/demo/birthday-${birthdayVariantArtwork(id)}.webp`} alt="" loading="lazy" className="aspect-[4/3] w-full object-cover" />
           <span className="block min-h-11 p-2 text-sm font-semibold">{item.label}</span>
         </button>)}
     </div>}

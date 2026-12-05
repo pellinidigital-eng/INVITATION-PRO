@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 
 const photoDemo = "mario-giulia-foto";
 const variantRoutes = Object.entries(birthdayVariants).map(([id,variant]) => ({
-  id:id as BirthdayVariantId, variant,
+  id: id as BirthdayVariantId, variant,
   slug: "club" in variant ? `compleanno-calcio-${variant.club}` : `compleanno-variante-${id}`
 }));
 
@@ -85,7 +85,7 @@ function VariantDemos() {
     {sections.map(({family,id,label}) => <section key={id} id={id} data-birthday-collection className="mt-9" aria-labelledby={`titolo-${id}`}>
       <h2 id={`titolo-${id}`} className="font-editorial text-3xl">{label}</h2>
       <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-        {variantRoutes.filter(({variant}) => variant.family === family).map(({id,variant,slug}) => <a key={id} href={`/demo/${slug}`} className="overflow-hidden rounded-xl border border-black/15 bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-700">
+        {variantRoutes.filter(({variant}) => variant.family === family && !("catalogue" in variant)).map(({id,variant,slug}) => <a key={id} href={`/demo/${slug}`} className="overflow-hidden rounded-xl border border-black/15 bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-700">
           <img src={`/demo/birthday-${birthdayVariantArtwork(id)}.webp`} alt="" loading="lazy" className="aspect-[4/5] w-full object-cover" />
           <span className="block min-h-11 px-2.5 py-2 text-sm font-semibold">{variant.label}</span>
         </a>)}

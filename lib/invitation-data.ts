@@ -568,6 +568,8 @@ export const demoInvitations: Invitation[] = [
     id: "demo-baptism",
     slug: "battesimo-ludovica",
     opening: "envelope",
+    envelopeColor: "#9db8a9",
+    sealColor: "#685033",
     eventType: "battesimo",
     template: "botanica",
     names: "Ludovica",

@@ -1,5 +1,7 @@
 "use client";
 
+import BaptismWaterEmblem from "./BaptismWaterEmblem";
+
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { CalendarPlus, Expand, MapPin, MessageCircle, QrCode } from "lucide-react";
@@ -88,7 +90,7 @@ export function TemplateStage({ invitation, compact = false, capture = false, pl
           {birthday?.character && <img src={birthday.character} alt="" className="bday-guest-badge" /> }
           {birthday?.badge && <img src={birthday.badge} alt="" className="bday-guest-badge" /> }
           {invitation.logo && <img src={invitation.logo} alt="Logo dell’evento" className="guest-logo" />}
-          <Ornament mark={ornament} />
+          {design.motif === "baptism-water" ? <BaptismWaterEmblem className="guest-baptism-emblem" /> : <Ornament mark={ornament} />}
           <p className="guest-kicker">{birthday?.label ?? (compact ? template.name : design.label)}</p>
           <Title tabIndex={compact ? undefined : -1} className="guest-signature guest-name">{names}</Title>
           {birthday?.age && <p className="bday-guest-age">{birthday.age} {birthday.age === "1" ? "anno" : "anni"}</p>}

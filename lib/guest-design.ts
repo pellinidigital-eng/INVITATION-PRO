@@ -7,7 +7,7 @@ const ceremonyFont = "Great Vibes";
 const designByEvent = {
   matrimonio: { label: "Partecipazione di nozze", ornament: "❦", motif: "botanical", font: ceremonyFont, farewell: "Grazie per essere parte della nostra storia." },
   compleanno: { label: "Una festa di compleanno", ornament: "✦", motif: "confetti", font: "Dancing Script", farewell: "Grazie per festeggiare con me!" },
-  battesimo: { label: "Celebrazione del battesimo", ornament: "✧", motif: "botanical", font: "Cormorant Garamond", farewell: "Grazie per condividere questa gioia con noi." },
+  battesimo: { label: "Celebrazione del battesimo", ornament: "✦", motif: "baptism-water", font: "Cormorant Garamond", farewell: "Grazie per condividere questa gioia con noi." },
   comunione: { label: "Prima Comunione", ornament: "✧", motif: "botanical", font: "Cormorant Garamond", farewell: "Grazie per esserci in questo giorno speciale." },
   "baby-shower": { label: "Baby shower", ornament: "☾", motif: "starlight", font: "Caveat", farewell: "Grazie per accompagnarci in questa dolce attesa." },
   laurea: { label: "Festa di laurea", ornament: "✦", motif: "geometric", font: "Playfair Display", farewell: "Grazie per aver fatto parte di questo percorso." },

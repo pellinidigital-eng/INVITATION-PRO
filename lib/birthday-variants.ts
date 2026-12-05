@@ -1,11 +1,11 @@
 import type { BirthdayThemeId, EventTheme } from "@/lib/birthday-themes";
 
 const variants = {
-  squadra: { family:"supereroi", label:"La squadra degli eroi", caption:"", mood:"alloy", artwork:"variant-cremisi", burst:"sparks", frame:"film" },
-  ragnatela: { family:"supereroi", label:"Acrobata della città", caption:"", mood:"aviation", artwork:"variant-aviazione", primary:"#a8223e", secondary:"#4975cf", burst:"ribbons", frame:"cut" },
-  pantera: { family:"supereroi", label:"Guardiano della notte", caption:"", mood:"storm", artwork:"variant-tuono", primary:"#634089", secondary:"#b4a1ef", burst:"sparks", frame:"film" },
-  corte: { family:"principesse", label:"Il ballo delle principesse", caption:"", mood:"midnight", artwork:"variant-mezzanotte", burst:"stars", frame:"arch" },
-  sorelle: { family:"principesse", label:"Le sorelle d’inverno", caption:"", mood:"frost", artwork:"variant-ghiaccio", burst:"stars", frame:"double" },
+  squadra: { catalogue: "pending", family:"supereroi", label:"La squadra degli eroi", caption:"", mood:"alloy", artwork:"variant-cremisi", burst:"sparks", frame:"film" },
+  ragnatela: { catalogue: "pending", family:"supereroi", label:"Acrobata della città", caption:"", mood:"aviation", artwork:"variant-aviazione", primary:"#a8223e", secondary:"#4975cf", burst:"ribbons", frame:"cut" },
+  pantera: { catalogue: "pending", family:"supereroi", label:"Guardiano della notte", caption:"", mood:"storm", artwork:"variant-tuono", primary:"#634089", secondary:"#b4a1ef", burst:"sparks", frame:"film" },
+  corte: { catalogue: "pending", family:"principesse", label:"Il ballo delle principesse", caption:"", mood:"midnight", artwork:"variant-mezzanotte", burst:"stars", frame:"arch" },
+  sorelle: { catalogue: "pending", family:"principesse", label:"Le sorelle d’inverno", caption:"", mood:"frost", artwork:"variant-ghiaccio", burst:"stars", frame:"double" },
   cremisi: { family:"supereroi", label:"Laboratorio cremisi", caption:"Metallo caldo, energia e luci da officina", mood:"alloy", primary:"#9c2635", secondary:"#f0ad57", paper:"#fff1dd", ink:"#451922", material:"metal", burst:"sparks", frame:"film" },
   smeraldo: { family:"supereroi", label:"Furia di smeraldo", caption:"Un laboratorio invaso da energia verde", mood:"impact", primary:"#376b35", secondary:"#aad663", paper:"#edf4df", ink:"#213920", material:"satin", burst:"pixels", frame:"cut" },
   tuono: { family:"supereroi", label:"Trono del tuono", caption:"Roccia nordica, bronzo e lampi", mood:"storm", primary:"#42498c", secondary:"#c7d7fa", paper:"#171f3b", ink:"#f1f3ff", material:"metal", burst:"sparks", frame:"film" },
@@ -23,13 +23,18 @@ const variants = {
   azzurra: { family:"calcio", label:"Stadio sul golfo", caption:"Una maglia azzurra e il mare dietro gli spalti", mood:"stadium", club:"napoli", burst:"confetti", frame:"line" },
   giallorossa: { family:"calcio", label:"Serata giallorossa", caption:"Gradinate calde e riflettori dorati", mood:"stadium", club:"roma", burst:"sparks", frame:"double" }
 } satisfies Record<string, {
-  family: BirthdayThemeId; label:string; caption:string; mood:string; club?:string; artwork?:string;
+  family: BirthdayThemeId; label:string; caption:string; mood:string; club?:string; artwork?:string; catalogue?:"pending";
   primary?:string; secondary?:string; paper?:string; ink?:string;
   material?:EventTheme["material"]; burst:EventTheme["burst"]; frame:EventTheme["frame"];
 }>;
 
 export const birthdayVariants = variants;
 export type BirthdayVariantId = keyof typeof variants;
+
+// Omit provisional aliases from new choices; existing drafts and links still resolve by ID.
+export const availableBirthdayVariants = (Object.keys(variants) as BirthdayVariantId[])
+  .map(id => [id, variants[id]] as const)
+  .filter(([, variant]) => !("catalogue" in variant));
 export function birthdayVariantArtwork(id: BirthdayVariantId) {
   const entry = variants[id];
   return "artwork" in entry ? entry.artwork : `variant-${id}`;
