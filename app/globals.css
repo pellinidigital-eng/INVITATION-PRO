@@ -617,3 +617,35 @@ button.bday-balloon:focus-visible {outline:3px solid var(--bday-ink);outline-off
 .guest-paper[data-event-motif="confirmation-light"] .guest-rsvp { --rsvp-surface:color-mix(in srgb,var(--guest-paper) 94%,#dc8299); border-top:3px solid #783e56; }
 .guest-paper[data-event-motif="starlight"] .guest-rsvp { --rsvp-surface:color-mix(in srgb,var(--guest-paper) 94%,#a7d6ef); border-radius:2rem; }
 .guest-paper[data-event-motif="gender-reveal"] .guest-rsvp { background:linear-gradient(125deg,color-mix(in srgb,var(--guest-paper) 91%,#fbb6cf),color-mix(in srgb,var(--guest-paper) 91%,#a6d9fc)); border-color:#a28baf; border-radius:2rem; }
+
+/* Shared RSVP controls, scoped to invitations and using the selected theme. */
+.guest-rsvp { --rsvp-control-ink:var(--guest-ink); --rsvp-control-paper:var(--guest-paper); }
+.guest-paper[data-birthday-theme="supereroi"] .guest-rsvp { --rsvp-control-ink:#fff9ed; --rsvp-control-paper:#101628; }
+.guest-rsvp :is(.rsvp-fields,.rsvp-manage,.rsvp-success) { width:min(100%,31rem); margin-inline:auto; }
+.guest-rsvp .rsvp-fields { gap:.95rem; }
+.rsvp-options { border:0; padding:0; margin:0; min-width:0; }
+.rsvp-options legend { margin-bottom:.35rem; padding:0; font-weight:650; }
+.rsvp-options__choices { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.55rem; }
+.guest-rsvp .rsvp-options__choices label { display:flex; align-items:center; gap:.45rem; min-width:0; min-height:48px; padding:.45rem .55rem; border:1px solid var(--paper-frame); border-radius:.6rem; cursor:pointer; font-weight:650; line-height:1.2; }
+.guest-rsvp .rsvp-options__choices input[type="radio"] { flex:none; width:1.05rem; min-width:1.05rem; height:1.05rem; min-height:0; padding:0; accent-color:var(--guest-accent); }
+.guest-rsvp .rsvp-options__choices label:has(input:checked) { border-color:currentColor; background:color-mix(in srgb,var(--rsvp-control-ink) 8%,var(--rsvp-control-paper)); box-shadow:inset 0 0 0 1px currentColor; }
+.rsvp-counter { min-width:0; display:grid; gap:.25rem; font-weight:650; }
+.rsvp-counter__controls { display:grid; grid-template-columns:minmax(44px,1fr) minmax(1.25rem,.6fr) minmax(44px,1fr); align-items:center; justify-items:stretch; border:1px solid var(--paper-frame); border-radius:.65rem; }
+.rsvp-counter__controls button { min-width:44px; min-height:44px; display:grid; place-items:center; color:inherit; border-radius:.55rem; }
+.rsvp-counter__controls output { text-align:center; font-variant-numeric:tabular-nums; }
+.rsvp-counter__controls button:disabled,.rsvp-text-button:disabled { opacity:.55; cursor:not-allowed; }
+@media (max-width: 359px) { .guest-rsvp .rsvp-counts { grid-template-columns:1fr; } }
+.rsvp-privacy,.rsvp-feedback { margin:0; font-size:.875rem; }
+.rsvp-feedback { font-weight:650; }
+.rsvp-submit { width:100%; min-height:50px; border:1px solid var(--rsvp-control-ink); border-radius:.72rem; color:var(--rsvp-control-paper); background:var(--rsvp-control-ink); font-weight:750; padding:.65rem .9rem; }
+.rsvp-submit:disabled { opacity:.72; }
+.rsvp-success { border:1px solid var(--paper-frame); padding:1.15rem .8rem; border-radius:1rem; background:color-mix(in srgb,var(--rsvp-control-paper) 94%,var(--guest-accent)); margin-block:1rem; }
+.rsvp-success__mark { display:grid; place-items:center; margin:0 auto .45rem; width:2.55rem; height:2.55rem; border:1px solid currentColor; border-radius:50%; }
+.rsvp-success__title { font-family:var(--guest-signature); font-size:clamp(1.4rem,5vw,2rem); line-height:1.16; margin:.2rem 0 .4rem; }
+.rsvp-manage { text-align:left; border-top:1px solid var(--paper-fine-border); padding-top:.35rem; }
+.rsvp-manage summary,.rsvp-text-button { min-height:44px; display:flex; align-items:center; text-decoration:underline; text-underline-offset:.2em; font-weight:650; cursor:pointer; font-size:.875rem; text-align:left; }
+.rsvp-manage summary::before { content:"+"; align-self:center; min-width:1.35rem; text-decoration:none; }
+.rsvp-manage[open] summary::before { content:"−"; }
+.rsvp-manage__body { padding:.35rem 0; font-size:.9rem; }
+.rsvp-manage .rsvp-code input { font:1rem ui-monospace,Menlo,Consolas,monospace; }
+.rsvp-success .rsvp-text-button { margin-inline:auto; }
