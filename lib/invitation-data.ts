@@ -603,7 +603,7 @@ export const demoInvitations: Invitation[] = [
     opening: "envelope", eventType: "comunione", template: "spighe", names: "Andrea",
     date: "2027-05-23", time: "11:00", place: "Chiesa di San Luca, Roma",
     description: "Ti aspettiamo alla celebrazione e al pranzo in famiglia.", dressCode: "", whatsapp: "",
-    envelopeColor: "#e1cfa6", sealColor: "#795e2c"
+    envelopeColor: "#ecdfbe", sealColor: "#826131"
   },
   {
     ...defaultInvitation, id: "demo-confirmation", slug: "cresima-chiara",

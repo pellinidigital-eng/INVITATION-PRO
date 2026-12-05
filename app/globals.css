@@ -649,3 +649,35 @@ button.bday-balloon:focus-visible {outline:3px solid var(--bday-ink);outline-off
 .rsvp-manage__body { padding:.35rem 0; font-size:.9rem; }
 .rsvp-manage .rsvp-code input { font:1rem ui-monospace,Menlo,Consolas,monospace; }
 .rsvp-success .rsvp-text-button { margin-inline:auto; }
+
+/* Prima Comunione: Spighe di luce. Existing color/font selections and guest controls remain intact. */
+.ceremony-screen[data-ceremony-motif="communion-wheat"]:not(.ceremony-screen--compact) { width:100%; }
+[data-ceremony-motif="communion-wheat"] .ceremony-fold__relief {
+  color:color-mix(in srgb,var(--envelope) 36%,#674418); width:clamp(7.5rem,39vmin,17rem);
+  height:auto; opacity:.88; filter:drop-shadow(0 .75px 0 #fff8);
+}
+[data-ceremony-motif="communion-wheat"] .ceremony-light { background:radial-gradient(ellipse at center,#fffdf0,#e8ba6fc7 19%,transparent 68%); }
+[data-ceremony-motif="communion-wheat"] .ceremony-card {
+  background:radial-gradient(ellipse at 50% 12%,#f6dda44d,transparent 58%),repeating-linear-gradient(123deg,transparent 0 5px,#be945817 5.5px 6px),var(--paper-color);
+}
+[data-ceremony-motif="communion-wheat"] .ceremony-card__border {
+  border-radius:42% 42% .5rem .5rem / 18% 18% .5rem .5rem;
+  outline:1px solid color-mix(in srgb,currentColor 30%,transparent); outline-offset:-.36rem;
+}
+[data-ceremony-motif="communion-wheat"] .ceremony-card__ornament--top { opacity:0; }
+.ceremony-card__communion {
+  position:absolute; inset-block-start:7%; inset-inline:0; margin-inline:auto; height:auto; width:clamp(4rem,24vmin,8.5rem);
+  opacity:.88; pointer-events:none; color:color-mix(in srgb,var(--paper-ink) 70%,#bb8c42);
+}
+[data-ceremony-motif="communion-wheat"][data-ceremony-opening="true"] .ceremony-card__communion { animation:communion-gilded-reveal var(--ceremony-duration) ease-out both; }
+@keyframes communion-gilded-reveal { 0%,32% { opacity:0; } 55%,100% { opacity:.88; } }
+.guest-communion-emblem { width:clamp(8.5rem,44vw,15rem); height:auto; margin:0 auto .65rem; color:color-mix(in srgb,var(--guest-ink) 56%,var(--guest-accent)); }
+.guest-paper--compact .guest-communion-emblem { width:7.5rem; }
+.guest-paper[data-event-motif="communion-wheat"] .guest-front {
+  background:radial-gradient(ellipse at 50% 10%,color-mix(in srgb,var(--guest-paper) 80%,#e0b468) 0%,transparent 66%);
+  border-radius:44% 44% .45rem .45rem / 12% 12% .45rem .45rem;
+}
+.guest-paper[data-event-motif="communion-wheat"] .guest-front::before { opacity:.13; }
+.guest-paper[data-event-motif="communion-wheat"] .guest-kicker { letter-spacing:.2em; }
+.guest-paper[data-event-motif="communion-wheat"] .guest-details { border-block:1px solid var(--paper-frame); }
+.guest-paper[data-event-motif="communion-wheat"] .guest-rsvp { border-block-start:3px double var(--paper-frame); }

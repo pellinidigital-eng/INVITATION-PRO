@@ -1,3 +1,4 @@
+import CommunionEmblem from "./CommunionEmblem";
 import BaptismWaterEmblem from "./BaptismWaterEmblem";
 import { useEffect, useState, type CSSProperties } from "react";
 import { defaultEnvelopeColor, defaultSealColor, envelopeColorPattern, type Invitation, palettes } from "@/lib/invitation-data";
@@ -54,6 +55,7 @@ export function CeremonyEnvelope({ invitation, compact, opening, duration, onSta
         <div className="ceremony-light" />
         <div className="ceremony-card">
           <div className="ceremony-card__border" />
+          {design.motif === "communion-wheat" && <CommunionEmblem className="ceremony-card__communion" />}
           <span className="ceremony-card__ornament ceremony-card__ornament--top">{design.ornament}</span>
           <span className="ceremony-card__ornament ceremony-card__ornament--bottom">{design.ornament}</span>
           {date && <div className="ceremony-card__date" data-opening-card="date">
@@ -70,6 +72,8 @@ export function CeremonyEnvelope({ invitation, compact, opening, duration, onSta
             <div className="ceremony-fold__paper" style={{ clipPath: outline }}>
               {design.motif === "baptism-water"
                 ? <BaptismWaterEmblem className="ceremony-fold__relief" />
+                : design.motif === "communion-wheat"
+                ? <CommunionEmblem className="ceremony-fold__relief" />
                 : design.motif === "botanical"
                 ? <img src="/openings/botanical-relief.webp" alt="" className="ceremony-fold__relief" />
                 : <span className="ceremony-fold__mark">{design.ornament}</span>}
