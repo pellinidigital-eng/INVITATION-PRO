@@ -69,6 +69,9 @@ const shareKeys: (keyof Invitation)[] = [
   "sealColor",
   "sealMonogram",
   "openingSpeed",
+  "birthdayTheme", "footballPalette", "birthdayAge", "balloonNumber", "balloonMode", "balloonMaterial", "balloonColor",
+  "birthdayPrimary", "birthdaySecondary", "birthdayBackground", "birthdayBurst", "birthdayFrame", "birthdayDecoration",
+  "birthdayCountdown", "birthdayButton", "birthdaySeparator", "birthdayFarewell", "birthdaySound",
   "dressCode",
   "whatsapp",
   "palette",
@@ -81,7 +84,7 @@ const shareKeys: (keyof Invitation)[] = [
 export function encodeInvitation(invitation: Invitation) {
   const compact = shareKeys.reduce<Record<string, string>>((acc, key) => {
     const value = invitation[key];
-    if (typeof value === "string") acc[key] = value.slice(0, key === "description" || key === "story" ? 360 : 120);
+    if (typeof value === "string") acc[key] = value.slice(0, key === "description" || key === "story" ? 360 : key === "birthdayFarewell" ? 170 : 120);
     return acc;
   }, {});
   return btoa(unescape(encodeURIComponent(JSON.stringify(compact)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");

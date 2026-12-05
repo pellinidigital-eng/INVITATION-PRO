@@ -50,6 +50,7 @@ import { emailInviteLink, encodeInvitation, invitationShareMessage, publishedInv
 import { maxMediaBytes, validateSharedMedia } from "@/lib/shared-media";
 import { prepareInvitationPhoto } from "@/lib/prepare-invitation-photo";
 import { cleanSealMonogram, invitationStatus, normalizeInvitation } from "@/lib/invitation-utils";
+import { BirthdayConfigurator } from "@/components/BirthdayConfigurator";
 import { InvitationOpening } from "@/components/InvitationOpening";
 import { TemplateStage } from "@/components/TemplateStage";
 
@@ -182,7 +183,7 @@ export function StudioApp() {
   }
 
   function applyEvent(eventType: EventType) {
-    update({ eventType });
+    update(eventType === "compleanno" ? { eventType, opening:"balloon" } : { eventType });
     setNotice("");
   }
 
@@ -549,6 +550,7 @@ export function StudioApp() {
         </aside>
 
         <section className="space-y-4">
+          {plan === "premium" && active.eventType === "compleanno" && <BirthdayConfigurator invitation={active} update={update} />}
           <Panel title="Personalizzazione contenuti" icon={<FileText size={17} />}>
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="Nomi" maxLength={86} value={active.names} onChange={(value) => update({ names: value })} />

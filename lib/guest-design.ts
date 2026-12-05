@@ -1,6 +1,8 @@
 import type { Invitation } from "@/lib/invitation-data";
 import { getInvitationFont } from "@/lib/invitation-fonts";
 
+import { resolveBirthday } from "@/lib/birthday-themes";
+
 const ceremonyFont = "Great Vibes";
 const designByEvent = {
   matrimonio: { label: "Partecipazione di nozze", ornament: "❦", motif: "botanical", font: ceremonyFont, farewell: "Grazie per essere parte della nostra storia." },
@@ -20,6 +22,7 @@ export function guestDesign(invitation: Pick<Invitation, "eventType" | "template
     ? reveal : designByEvent[invitation.eventType] ?? designByEvent.matrimonio;
 }
 
-export function guestHeadlineFont(invitation: Pick<Invitation, "eventType" | "template" | "font">) {
-  return getInvitationFont(invitation.font === "Coordinato all’evento" ? guestDesign(invitation).font : invitation.font);
+export function guestHeadlineFont(invitation: Pick<Invitation, "eventType" | "template" | "font" | "birthdayTheme">) {
+  if (invitation.font !== "Coordinato all’evento") return getInvitationFont(invitation.font);
+  return getInvitationFont(invitation.eventType === "compleanno" && invitation.birthdayTheme ? resolveBirthday(invitation).font : guestDesign(invitation).font);
 }

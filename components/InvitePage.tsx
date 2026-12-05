@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
 import { motion } from "framer-motion";
 import { Download, MessageCircle, QrCode, Volume2 } from "lucide-react";
+import { resolveBirthday } from "@/lib/birthday-themes";
 import { blankInvitation, Invitation, palettes, planFeatures, ProductPlan } from "@/lib/invitation-data";
 import { decodeInvitation, emailInviteLink, encodeInvitation, publishedInviteCode, whatsappInviteLink } from "@/lib/share";
 import { findInvitation } from "@/lib/storage";
@@ -50,6 +51,7 @@ export function InvitePage({ slug, published, canEdit = false }: {
   const [plan, setPlan] = useState<ProductPlan>(published?.plan ?? "premium");
   const palette = palettes[invitation.palette as keyof typeof palettes] ?? palettes.champagne;
   const features = planFeatures[plan];
+  const birthday = invitation.eventType === "compleanno" && invitation.birthdayTheme ? resolveBirthday(invitation) : undefined;
   useEffect(() => {
     const address = new URL(window.location.href);
     const fromEditor = canEdit && address.searchParams.get("editor") === "1";
@@ -127,10 +129,10 @@ export function InvitePage({ slug, published, canEdit = false }: {
 
   if (loading) return <main className="min-h-screen" aria-busy="true" style={{ background: palette.bg }} />;
   const hasOpening = features.premiumAnimations && invitation.opening && invitation.opening !== "direct";
-  const immersive = !unavailable && !editorView && !opened && hasOpening && invitation.opening === "envelope";
+  const immersive = !unavailable && !editorView && !opened && hasOpening && (invitation.opening === "envelope" || (invitation.eventType === "compleanno" && invitation.opening === "balloon"));
 
   return (
-    <main className={immersive ? "ceremony-viewport relative" : "relative min-h-screen"} style={{ background: palette.bg, color: palette.ink }}>
+    <main className={immersive ? "ceremony-viewport relative" : "relative min-h-screen"} style={{ background: birthday?.paper ?? palette.bg, color: birthday?.ink ?? palette.ink }}>
       {editorView && (
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-black/10 bg-white px-4 py-3 text-sm text-[#15151b] sm:px-8">
           <a className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4" href={`/?edit=${encodeURIComponent(slug)}&p=${plan}`}>← Modifica invito</a>

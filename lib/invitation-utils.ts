@@ -2,6 +2,8 @@ import { blankInvitation, defaultInvitation, envelopeColorPattern, EventType, In
 
 import { romeDate, safeDate, safeTime } from "@/lib/event-time";
 
+import { normalizeBirthday } from "@/lib/birthday-themes";
+
 const MAX_TEXT = 180;
 const MAX_LONG_TEXT = 620;
 
@@ -34,6 +36,7 @@ export function normalizeInvitation(invitation: Invitation): Invitation {
   return {
     ...blankInvitation,
     ...invitation,
+    ...normalizeBirthday(invitation),
     eventType: eventType as EventType,
     template,
     palette,

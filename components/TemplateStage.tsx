@@ -5,6 +5,7 @@ import { motion, useReducedMotion } from "framer-motion";
 import { CalendarPlus, Expand, MapPin, MessageCircle, QrCode } from "lucide-react";
 import { calendarFile, eventTiming, eventTimeZone, safeDate, safeTime } from "@/lib/event-time";
 import { guestDesign, guestHeadlineFont } from "@/lib/guest-design";
+import { birthdayArt, resolveBirthday } from "@/lib/birthday-themes";
 import { cleanWhatsApp } from "@/lib/invitation-utils";
 import { buildInviteCopy } from "@/lib/copy-engine";
 import { additionalTemplates, Invitation, palettes, planFeatures, ProductPlan, templates } from "@/lib/invitation-data";
@@ -28,6 +29,8 @@ export function TemplateStage({ invitation, compact = false, capture = false, pl
   const [mapOpen, setMapOpen] = useState(false);
   const palette = palettes[invitation.palette as keyof typeof palettes] ?? palettes.champagne;
   const design = guestDesign(invitation);
+  const birthday = invitation.eventType === "compleanno" && invitation.birthdayTheme ? resolveBirthday(invitation) : undefined;
+  const ornament = birthday?.ornament ?? design.ornament;
   const font = guestHeadlineFont(invitation);
   const copy = buildInviteCopy(invitation);
   const template = templates.find((item) => item.id === invitation.template) ?? templates[0];
@@ -52,7 +55,13 @@ export function TemplateStage({ invitation, compact = false, capture = false, pl
     "--paper-fine-border": `${palette.accent}40`, "--paper-frame": `${palette.accent}99`,
     "--paper-divider": `${palette.accent}70`,
     "--guest-signature": font.family, "--guest-signature-weight": font.weight,
-    "--guest-title-size": Array.from(names.replace(/\s+/g, "")).length > 27 ? "0.76" : "1"
+    "--guest-title-size": Array.from(names.replace(/\s+/g, "")).length > 27 ? "0.76" : "1",
+    ...(birthday && {
+      "--guest-paper":birthday.paper, "--guest-soft":birthday.paper, "--guest-ink":birthday.ink,
+      "--guest-accent":birthday.primary, "--guest-accent-secondary":birthday.secondary,
+      "--paper-fiber":`${birthday.primary}12`, "--paper-border":`${birthday.primary}80`,
+      "--paper-fine-border":`${birthday.primary}40`, "--paper-frame":`${birthday.primary}99`, "--paper-divider":`${birthday.primary}70`
+    })
   } as CSSProperties;
 
   function downloadCalendar() {
@@ -68,13 +77,16 @@ export function TemplateStage({ invitation, compact = false, capture = false, pl
 
   return (
     <article id={capture ? "invite-capture" : undefined} className={`guest-paper ${compact ? "guest-paper--compact" : ""}`} style={paperStyle}
-      data-event-motif={design.motif} data-template={template.id} data-template-align={extra?.align ?? "center"}>
+      data-birthday-theme={birthday ? invitation.birthdayTheme : undefined} data-bday-background={birthday?.background}
+      data-bday-frame={birthday?.frame} data-bday-countdown={birthday?.countdown} data-bday-buttons={birthday?.button}
+      data-bday-separator={birthday?.separator} data-event-motif={design.motif} data-template={template.id} data-template-align={extra?.align ?? "center"}>
       <header className="guest-front">
         <div className="guest-front__copy">
           {invitation.logo && <img src={invitation.logo} alt="Logo dell’evento" className="guest-logo" />}
-          <Ornament mark={design.ornament} />
-          <p className="guest-kicker">{compact ? template.name : design.label}</p>
+          <Ornament mark={ornament} />
+          <p className="guest-kicker">{birthday?.label ?? (compact ? template.name : design.label)}</p>
           <Title tabIndex={compact ? undefined : -1} className="guest-signature guest-name">{names}</Title>
+          {birthday?.age && <p className="bday-guest-age">{birthday.age} {birthday.age === "1" ? "anno" : "anni"}</p>}
           {copy.writingOpening && <p className="guest-writing">{copy.writingOpening}</p>}
           {invitation.description && <p className="guest-description">{invitation.description}</p>}
         </div>
@@ -86,17 +98,18 @@ export function TemplateStage({ invitation, compact = false, capture = false, pl
             </button> : <img src={cover} alt="" decoding="async" />}
           </figure>
         )}
-        {!cover && artwork && <img src={artwork.src} alt="" className="guest-artwork" data-position={artwork.position} />}
+        {!cover && birthday && <img src={birthdayArt(birthday)} className="bday-cover-art" alt="" decoding="async" />}
+        {!cover && !birthday && artwork && <img src={artwork.src} alt="" className="guest-artwork" data-position={artwork.position} />}
       </header>
 
       {invitation.story && <motion.section className="guest-section guest-story" {...reveal}>
-        <Ornament mark={design.ornament} />
+        <Ornament mark={ornament} />
         <h2>La nostra storia</h2>
         <p>{invitation.story}</p>
       </motion.section>}
 
       {(date || invitation.place || invitation.dressCode) && <motion.section className="guest-section guest-details" aria-label="Dettagli dell’evento" {...reveal}>
-        <Ornament mark={design.ornament} />
+        <Ornament mark={ornament} />
         <dl className="guest-details__list">
           {date && <div className="guest-detail guest-detail--when">
             <dt>Quando</dt>
@@ -123,9 +136,9 @@ export function TemplateStage({ invitation, compact = false, capture = false, pl
       {children}
 
       {!compact && <motion.footer className="guest-section guest-farewell" {...reveal}>
-        <Ornament mark={design.ornament} />
+        <Ornament mark={ornament} />
         {whatsapp && <a className="guest-action guest-action--rsvp" href={`https://wa.me/${whatsapp}?text=${encodeURIComponent(copy.whatsapp)}`} target="_blank" rel="noreferrer"><MessageCircle size={16} aria-hidden="true" /> Conferma la presenza</a>}
-        <p>{design.farewell}</p>
+        <p>{birthday?.farewell ?? design.farewell}</p>
         {invitation.names && <p className="guest-signature guest-farewell__name">{invitation.names}</p>}
         {showQr && <a className="guest-action" href="#qr-section"><QrCode size={15} aria-hidden="true" /> QR automatico</a>}
       </motion.footer>}
@@ -135,7 +148,7 @@ export function TemplateStage({ invitation, compact = false, capture = false, pl
 }
 
 function Ornament({ mark }: { mark: string }) {
-  return <div className="guest-ornament" aria-hidden="true"><span>{mark}</span></div>;
+  return <div className="guest-ornament" aria-hidden="true">{mark && <span>{mark}</span>}</div>;
 }
 
 function Countdown({ date, time, label }: { date: string; time: string; label: string }) {

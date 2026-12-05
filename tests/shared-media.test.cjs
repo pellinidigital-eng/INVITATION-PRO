@@ -188,3 +188,23 @@ test('custom seal monogram survives shared invite encoding and leaves legacy def
   assert.equal(shared.sealMonogram,'ÀLS');
   assert.equal(normalizeInvitation(decodeInvitation(encodeInvitation({...invitation,sealMonogram:undefined}))).sealMonogram,undefined);
 });
+
+test('birthday settings survive sharing, preserve numeric overrides and reject invalid ranges', () => {
+  const {blankInvitation} = load('lib/invitation-data');
+  const {encodeInvitation,decodeInvitation} = load('lib/share');
+  const {normalizeInvitation} = load('lib/invitation-utils');
+  const {birthdayDemoSlugs,birthdayThemes,resolveBirthday} = load('lib/birthday-themes');
+  assert.equal(Object.keys(birthdayThemes).length,12);
+  assert.equal(birthdayDemoSlugs().length,17);
+  const draft = {...blankInvitation,names:'Sofia',eventType:'compleanno',birthdayTheme:'calcio',footballPalette:'napoli',birthdayAge:'27',balloonNumber:'100',balloonMaterial:'glitter',balloonMode:'mixed',birthdayFarewell:'Grazie di cuore'};
+  const settings = normalizeInvitation(decodeInvitation(encodeInvitation(draft)));
+  assert.equal(resolveBirthday(settings).number,'100');
+  assert.equal(resolveBirthday(settings).age,'27');
+  assert.equal(resolveBirthday(settings).material,'glitter');
+  assert.equal(resolveBirthday(settings).farewell,'Grazie di cuore');
+  assert.equal(resolveBirthday({...settings,balloonNumber:undefined}).number,'27');
+  assert.equal(resolveBirthday({...settings,birthdayTheme:'diciotto',balloonNumber:undefined,birthdayAge:undefined}).number,'18');
+  assert.equal(normalizeInvitation({...draft,balloonNumber:'101',birthdayAge:'0',birthdayTheme:'invalid',balloonMaterial:'invalid'}).balloonNumber,undefined);
+  assert.equal(normalizeInvitation({...draft,balloonNumber:'101',birthdayAge:'0',birthdayTheme:'invalid',balloonMaterial:'invalid'}).birthdayTheme,undefined);
+  assert.equal(normalizeInvitation({...blankInvitation,names:'Mario & Giulia'}).birthdayTheme,undefined);
+});

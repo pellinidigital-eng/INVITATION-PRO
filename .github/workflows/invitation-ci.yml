@@ -36,8 +36,8 @@ jobs:
           failed=0
           for engine in chromium webkit; do
             output=$(mktemp)
-            if ! INVITATION_BROWSER="$engine" node tests/envelope-opening.cjs > "$output" 2>&1; then
-              details=$(head -c 1900 "$output")
+            if ! (INVITATION_BROWSER="$engine" node tests/envelope-opening.cjs && INVITATION_BROWSER="$engine" node tests/birthday-opening.cjs) > "$output" 2>&1; then
+              details=$(tail -c 1900 "$output")
               details=${details//%/%25}
               details=${details//$'\n'/%0A}
               details=${details//$'\r'/%0D}

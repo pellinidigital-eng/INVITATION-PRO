@@ -5,6 +5,7 @@ import { motion, useReducedMotion } from "framer-motion";
 import { RotateCw, Sparkles } from "lucide-react";
 import { Invitation, invitationOpenings, openingSpeeds, palettes } from "@/lib/invitation-data";
 import { guestHeadlineFont } from "@/lib/guest-design";
+import { BirthdayOpening } from "@/components/BirthdayOpening";
 import { CeremonyEnvelope } from "@/components/CeremonyEnvelope";
 
 export function InvitationOpening({ invitation, compact = false, onOpen }: {
@@ -19,8 +20,9 @@ export function InvitationOpening({ invitation, compact = false, onOpen }: {
   const mode = invitation.opening ?? "direct";
   const balloon = mode === "balloon";
   const envelope = mode === "envelope";
+  const birthday = balloon && invitation.eventType === "compleanno";
   const pace = openingSpeeds[invitation.openingSpeed ?? "elegante"] ?? 1;
-  const duration = envelope ? Math.round(6850 * pace) : 2650;
+  const duration = envelope ? Math.round(6850 * pace) : birthday ? Math.round(4950 * pace) : 2650;
   const deadline = useRef<number>();
   const finished = useRef(false);
   const completion = useRef(onOpen);
@@ -60,6 +62,7 @@ export function InvitationOpening({ invitation, compact = false, onOpen }: {
     };
   }, [opening, finish]);
 
+  if (birthday) return <BirthdayOpening invitation={invitation} compact={compact} opening={opening} duration={duration} onStart={start} onSkip={finish} />;
   if (envelope) return <CeremonyEnvelope invitation={invitation} compact={compact} opening={opening} duration={duration} onStart={start} onSkip={finish} />;
 
   const paper = (
