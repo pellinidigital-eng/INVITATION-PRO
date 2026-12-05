@@ -124,7 +124,7 @@ async function main() {
     assert.equal(await names.inputValue(), draftNames);
     assert.equal(await studio.evaluate((key) => JSON.parse(localStorage.getItem(key)).names, draftKey), draftNames);
     for (const [slug, button, heading] of [
-      ["sofia-30", /Tocca il palloncino/i, "Sofia 30"],
+      ["sofia-30", /Fai scoppiare il palloncino/i, "Sofia 30"],
       ["battesimo-ludovica", /Apri l.invito/i, "Ludovica"]
     ]) {
       assert.equal((await demo.goto(`${root}/demo/${slug}`)).status(), 200);
@@ -169,6 +169,27 @@ async function main() {
     assert.equal(sharedLink.searchParams.has("editor"), false);
     assert.equal(sharedLink.searchParams.has("d"), true);
     console.log("PASS: local editor preview and guest-only email link");
+
+    await studio.getByRole('button',{name:'Compleanno',exact:true}).click();
+    const config = studio.getByRole('region',{name:'Configuratore compleanno'});
+    await config.getByRole('button',{name:'Calcio',exact:true}).click();
+    await config.getByLabel('Palette calcio').selectOption('inter');
+    await config.getByLabel('Età del festeggiato').fill('37');
+    await config.getByLabel('Composizione').selectOption('mixed');
+    await config.getByLabel('Materiale').selectOption('clear');
+    const preview = config.locator('.bday-balloons');
+    assert.deepEqual(await preview.locator('.bday-balloon--digit').allTextContents(),['3','7']);
+    await config.getByLabel('Numero sul palloncino').fill('100');
+    assert.deepEqual(await preview.locator('.bday-balloon--digit').allTextContents(),['1','0','0']);
+    assert.equal(await preview.getAttribute('data-balloon-material'),'clear');
+    assert.equal(await preview.evaluate(el=>el.style.getPropertyValue('--balloon-colour')),'#1747ae');
+    await studio.reload();
+    const restored = studio.getByRole('region',{name:'Configuratore compleanno'});
+    await restored.getByRole('button',{name:'Calcio',exact:true}).waitFor();
+    assert.equal(await restored.getByLabel('Numero sul palloncino').inputValue(),'100');
+    assert.equal(await restored.getByLabel('Età del festeggiato').inputValue(),'37');
+    console.log('PASS paid Studio theme, football palette, advanced preview changes and reload persistence');
+
   } finally {
     await browser.close();
   }
