@@ -221,7 +221,20 @@ async function main() {
     await restored.getByAltText('Anteprima personaggio o stemma').waitFor();
     await restored.getByRole('button',{name:'Ripristina personaggio o stemma'}).click();
     assert.equal(await restored.getByAltText('Anteprima personaggio o stemma').count(),0);
+    await studio.evaluate(() => {
+      const read = FileReader.prototype.readAsDataURL;
+      FileReader.prototype.readAsDataURL = function(file) {
+        this.addEventListener('loadend', () => {
+          setTimeout(() => { window.assetReadCompleted = true; }, 0);
+        }, { once:true });
+        window.completeAssetRead = () => read.call(this,file);
+      };
+    });
+    await badge.setInputFiles(asset);
+    await studio.waitForFunction(() => typeof window.completeAssetRead === 'function');
     await rights.uncheck();
+    await studio.evaluate(() => window.completeAssetRead());
+    await studio.waitForFunction(() => window.assetReadCompleted === true);
     const cleanedDraft = await studio.evaluate((key) => JSON.parse(localStorage.getItem(key)), draftKey);
     for (const key of ['themeRights','themeArtwork','themeBadge']) assert.equal(cleanedDraft[key],undefined);
     console.log('PASS: paid Studio variant selection, rights before upload, two previews, reload and reset');

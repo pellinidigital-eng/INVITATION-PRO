@@ -246,7 +246,13 @@ export function StudioApp() {
         setNotice("I media condivisi possono occupare fino a 2,7 MB in totale. Usa un formato supportato e riduci le dimensioni.");
         return;
       }
-      update({ ...patch, publishedLink: undefined });
+      if (themeFile) {
+        setActive((current) => current.id === active.id && current.eventType === "compleanno" && current.themeRights === "confirmed"
+          ? { ...current, ...patch, publishedLink: undefined }
+          : current);
+      } else {
+        update({ ...patch, publishedLink: undefined });
+      }
     } catch {
       setNotice("Impossibile leggere il file. Selezionalo di nuovo.");
     } finally {
