@@ -619,7 +619,7 @@ button.bday-balloon:focus-visible {outline:3px solid var(--bday-ink);outline-off
 .guest-paper[data-event-motif="gender-reveal"] .guest-rsvp { background:linear-gradient(125deg,color-mix(in srgb,var(--guest-paper) 91%,#fbb6cf),color-mix(in srgb,var(--guest-paper) 91%,#a6d9fc)); border-color:#a28baf; border-radius:2rem; }
 
 /* Shared RSVP controls, scoped to invitations and using the selected theme. */
-.guest-rsvp { --rsvp-control-ink:var(--guest-ink); --rsvp-control-paper:var(--guest-paper); }
+.guest-rsvp { --rsvp-control-ink:var(--guest-ink); --rsvp-control-paper:var(--guest-paper); padding-inline:clamp(.65rem,3vw,1.35rem); }
 .guest-paper[data-birthday-theme="supereroi"] .guest-rsvp { --rsvp-control-ink:#fff9ed; --rsvp-control-paper:#101628; }
 .guest-rsvp :is(.rsvp-fields,.rsvp-manage,.rsvp-success) { width:min(100%,31rem); margin-inline:auto; }
 .guest-rsvp .rsvp-fields { gap:.95rem; }
