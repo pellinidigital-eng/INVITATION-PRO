@@ -190,6 +190,43 @@ async function main() {
     assert.equal(await restored.getByLabel('Età del festeggiato').inputValue(),'37');
     console.log('PASS paid Studio theme, football palette, advanced preview changes and reload persistence');
 
+    const venue = restored.getByRole('button',{name:'Notte nerazzurra'});
+    await venue.click();
+    assert.equal(await venue.getAttribute('aria-pressed'),'true');
+    assert.equal(await restored.getByLabel('Numero sul palloncino').inputValue(),'100');
+    await restored.getByText('Immagini e stemmi personalizzati',{exact:true}).click();
+    const rights = restored.getByRole('checkbox',{name:/Confermo di avere i diritti/});
+    const artwork = restored.getByLabel('Ambientazione o copertina',{exact:true});
+    const badge = restored.getByLabel('Personaggio o stemma',{exact:true});
+    assert.equal(await artwork.count(),0);
+    assert.equal(await badge.count(),0);
+    await rights.check();
+    const raster = await studio.evaluate(() => {
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 48;
+      const context = canvas.getContext('2d');
+      context.fillStyle = '#406292';
+      context.fillRect(0,0,48,48);
+      return canvas.toDataURL('image/png').split(',')[1];
+    });
+    const asset = {name:'fixture.png',mimeType:'image/png',buffer:Buffer.from(raster,'base64')};
+    await artwork.setInputFiles(asset);
+    await restored.getByAltText('Anteprima ambientazione o copertina').waitFor();
+    await badge.setInputFiles(asset);
+    await restored.getByAltText('Anteprima personaggio o stemma').waitFor();
+    await studio.reload();
+    await restored.getByText('Immagini e stemmi personalizzati',{exact:true}).click();
+    assert.equal(await rights.isChecked(),true);
+    await restored.getByAltText('Anteprima ambientazione o copertina').waitFor();
+    await restored.getByAltText('Anteprima personaggio o stemma').waitFor();
+    await restored.getByRole('button',{name:'Ripristina personaggio o stemma'}).click();
+    assert.equal(await restored.getByAltText('Anteprima personaggio o stemma').count(),0);
+    await rights.uncheck();
+    const cleanedDraft = await studio.evaluate((key) => JSON.parse(localStorage.getItem(key)), draftKey);
+    for (const key of ['themeRights','themeArtwork','themeBadge']) assert.equal(cleanedDraft[key],undefined);
+    console.log('PASS: paid Studio variant selection, rights before upload, two previews, reload and reset');
+
+
   } finally {
     await browser.close();
   }

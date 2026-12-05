@@ -452,3 +452,21 @@ button.bday-balloon:focus-visible {outline:3px solid var(--bday-ink);outline-off
 [data-bday-separator="stepped"] .guest-ornament::before,[data-bday-separator="stepped"] .guest-ornament::after {height:2px;background:repeating-linear-gradient(90deg,currentColor 0 8px,transparent 8px 11px);}
 [data-bday-separator="dotted"] .guest-ornament::before,[data-bday-separator="dotted"] .guest-ornament::after {height:3px;background:radial-gradient(circle,currentColor 1.2px,transparent 1.5px) 0 center/9px 3px;}
 .bday-opening::after {content:"";position:absolute;inset:0;z-index:-1;background:var(--bday-pattern);opacity:.2;pointer-events:none;}
+/* The photographic backdrop leads the specialist themes. */
+.bday-opening[data-bday-mood]::before { opacity:.94; background-image:linear-gradient(180deg,var(--bday-paper),transparent 25%,#10102020 61%,var(--bday-paper)),var(--bday-art); }
+.bday-opening[data-bday-mood]::after { opacity:.08; }
+[data-bday-mood] :is(.bday-balloon--round,.bday-balloon--side) .bday-balloon__skin::before {
+  content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none; opacity:.34;
+  background:radial-gradient(ellipse at 29% 21%,#fff5,transparent 52%),var(--balloon-art) center/cover;
+  mix-blend-mode:luminosity;
+}
+[data-bday-mood] .bday-balloon__skin > span { position:relative; }
+.bday-balloon__badge { position:absolute; width:45%; aspect-ratio:1; object-fit:contain; pointer-events:none; filter:drop-shadow(0 1px 3px #20112257); }
+.bday-balloon--digit .bday-balloon__badge { width:27%; max-width:2.6rem; bottom:-.42rem; right:-.1rem; }
+.bday-guest-badge { width:min(4rem,24%); aspect-ratio:1; object-fit:contain; margin:0 auto .5rem; }
+.guest-paper[data-bday-mood="stadium"] .guest-front::before { opacity:.13; }
+.guest-paper[data-bday-mood="stadium"] .bday-cover-art { aspect-ratio:16/9; }
+.guest-paper[data-bday-mood="rose"] .bday-cover-art { object-position:50% 34%; }
+[data-bday-mood="stadium"] .bday-burst i { border-radius:0; transform-origin:30% 50%; }
+[data-bday-mood="storm"] .bday-burst::before { background:radial-gradient(ellipse,#d8e8ff,transparent 49%); }
+[data-bday-mood="tide"] .bday-burst::before { background:radial-gradient(ellipse,#cff8f9,transparent 48%); }

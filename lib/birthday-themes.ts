@@ -1,4 +1,5 @@
 import type { Invitation } from "@/lib/invitation-data";
+import { birthdayVariantFor } from "@/lib/birthday-variants";
 
 export const balloonMaterials = {
   metal: "Metallizzato", satin: "Satinato", pearl: "Perlato", glitter: "Glitterato", clear: "Trasparente"
@@ -72,6 +73,10 @@ function color(value: string | undefined) {
 export function normalizeBirthday(invitation: Invitation): Partial<Invitation> {
   return {
     birthdayTheme: isBirthdayTheme(invitation.birthdayTheme) ? invitation.birthdayTheme : undefined,
+    birthdayVariant: birthdayVariantFor(invitation.birthdayTheme, invitation.birthdayVariant) ? invitation.birthdayVariant : undefined,
+    themeRights: invitation.eventType === "compleanno" && invitation.themeRights === "confirmed" ? "confirmed" : undefined,
+    themeArtwork: invitation.eventType === "compleanno" && invitation.themeRights === "confirmed" ? invitation.themeArtwork : undefined,
+    themeBadge: invitation.eventType === "compleanno" && invitation.themeRights === "confirmed" ? invitation.themeBadge : undefined,
     footballPalette: choice(invitation.footballPalette, footballPalettes),
     birthdayAge: birthdayAge(invitation.birthdayAge), balloonNumber: birthdayAge(invitation.balloonNumber),
     balloonMode: choice(invitation.balloonMode, balloonModes), balloonMaterial: choice(invitation.balloonMaterial, balloonMaterials),
@@ -84,12 +89,21 @@ export function normalizeBirthday(invitation: Invitation): Partial<Invitation> {
   };
 }
 
+function themeVisual(value: string | undefined) {
+  return value && (/^\/media\/[A-Za-z0-9_-]{16}\/theme-(art|badge)$/.test(value) || /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(value)) ? value : undefined;
+}
+
 export function resolveBirthday(invitation: Partial<Invitation>) {
-  const base = birthdayThemes[invitation.birthdayTheme ?? defaultBirthdayTheme] ?? birthdayThemes.elegante;
-  const colours = invitation.birthdayTheme === "calcio" && invitation.footballPalette ? footballPalettes[invitation.footballPalette] : undefined;
+  const fallback = birthdayThemes[invitation.birthdayTheme ?? defaultBirthdayTheme] ?? birthdayThemes.elegante;
+  const variant = birthdayVariantFor(invitation.birthdayTheme, invitation.birthdayVariant);
+  const base: EventTheme = { ...fallback, ...variant };
+  const preset = invitation.footballPalette ?? variant?.club;
+  const colours = invitation.birthdayTheme === "calcio" && preset && Object.hasOwn(footballPalettes,preset) ? footballPalettes[preset as FootballPalette] : undefined;
   const ornament = invitation.birthdayDecoration === "plain" ? "" : invitation.birthdayDecoration === "stars" ? "✦" : invitation.birthdayDecoration === "dots" ? "•••" : base.ornament;
   return {
-    ...base, paper: colours?.paper ?? base.paper, ink: colours?.ink ?? base.ink,
+    ...base, mood: variant?.mood, image: invitation.themeRights === "confirmed" ? themeVisual(invitation.themeArtwork) : undefined,
+    badge: invitation.themeRights === "confirmed" ? themeVisual(invitation.themeBadge) : undefined,
+    paper: colours?.paper ?? base.paper, ink: colours?.ink ?? base.ink,
     primary: color(invitation.birthdayPrimary) ?? colours?.primary ?? base.primary,
     secondary: color(invitation.birthdaySecondary) ?? colours?.secondary ?? base.secondary,
     background: invitation.birthdayBackground ?? base.background, burst: invitation.birthdayBurst ?? base.burst,

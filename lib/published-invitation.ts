@@ -37,12 +37,15 @@ export function resolvePublishedInvitation(record: PublishedRecord, code: string
   const decoded = decodeInvitation(record.payload);
   if (!decoded || (record.plan !== "free" && record.plan !== "premium")) return null;
   const media = record.media ?? {};
+  const customTheme = record.plan === "premium" && decoded.eventType === "compleanno" && decoded.themeRights === "confirmed";
   const url = (key: string) => `/media/${code}/${key}`;
   return {
     invitation: normalizeInvitation({
       ...decoded,
       slug: code,
       images: Object.keys(media).filter((key) => /^image-[0-5]$/.test(key)).sort().map(url),
+      themeArtwork: customTheme && media["theme-art"] ? url("theme-art") : undefined,
+      themeBadge: customTheme && media["theme-badge"] ? url("theme-badge") : undefined,
       logo: media.logo ? url("logo") : undefined,
       video: media.video ? url("video") : undefined,
       music: record.plan === "premium" && media.music ? url("music") : undefined
@@ -61,5 +64,9 @@ export async function getPublishedMedia(code: string, key: string) {
   if (!kind) return null;
   const record = await getPublishedRecord(code);
   if (!record || (key === "music" && record.plan !== "premium")) return null;
+  if (key === "theme-art" || key === "theme-badge") {
+    const decoded = decodeInvitation(record.payload);
+    if (record.plan !== "premium" || decoded?.eventType !== "compleanno" || decoded.themeRights !== "confirmed") return null;
+  }
   return decodeSharedMedia(record.media?.[key], kind);
 }

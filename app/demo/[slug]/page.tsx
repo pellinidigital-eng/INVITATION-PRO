@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { InvitePage } from "@/components/InvitePage";
 import { birthdayArt, birthdayDemoSlugs, birthdayThemes, footballPalettes, isBirthdayTheme, type FootballPalette } from "@/lib/birthday-themes";
+import { birthdayVariants, type BirthdayVariantId } from "@/lib/birthday-variants";
 import { demoInvitations, type Invitation } from "@/lib/invitation-data";
 
 export const metadata: Metadata = {
@@ -11,21 +12,29 @@ export const metadata: Metadata = {
 };
 
 const photoDemo = "mario-giulia-foto";
+const variantRoutes = Object.entries(birthdayVariants).map(([id,variant]) => ({
+  id:id as BirthdayVariantId, variant,
+  slug: "club" in variant ? `compleanno-calcio-${variant.club}` : `compleanno-variante-${id}`
+}));
 
 export function generateStaticParams() {
-  return [...demoInvitations.map(({ slug }) => ({ slug })), { slug: photoDemo }, {slug:"compleanni"}, ...birthdayDemoSlugs().map(slug=>({slug}))];
+  return [...demoInvitations.map(({ slug }) => ({ slug })), { slug: photoDemo }, {slug:"compleanni"}, ...birthdayDemoSlugs().map(slug=>({slug})), {slug:"varianti-compleanno"},
+    ...variantRoutes.filter(({variant})=> !("club" in variant)).map(({slug})=>({slug}))];
 }
 
 export default function Page({ params }: { params: { slug: string } }) {
   if (params.slug === "compleanni") return <BirthdayDemos />;
-  if (birthdayDemoSlugs().includes(params.slug)) {
-    const [, theme, palette] = params.slug.split("-");
+  if (params.slug === "varianti-compleanno") return <VariantDemos />;
+  const variant = variantRoutes.find(entry=>entry.slug === params.slug);
+  if (variant || birthdayDemoSlugs().includes(params.slug)) {
+    const [, baseTheme, palette] = params.slug.split("-");
+    const theme = variant?.variant.family ?? baseTheme;
     const demo = demoInvitations.find(invitation=>invitation.eventType === "compleanno");
     if (!demo || !isBirthdayTheme(theme)) notFound();
     const birthdayAge = theme === "diciotto" ? "18" : theme === "adulti" ? "50" : theme === "elegante" ? "40" : "8";
-    const invitation: Invitation = {...demo, slug:params.slug, birthdayTheme:theme, footballPalette:palette as FootballPalette | undefined,
+    const invitation: Invitation = {...demo, slug:params.slug, birthdayTheme:theme, birthdayVariant:variant?.id, footballPalette:theme === "calcio" ? palette as FootballPalette | undefined : undefined,
       birthdayAge, names:"Sofia", date:"2027-07-12", time:"18:30", place:"Sala delle feste, Roma", dressCode:"Un dettaglio in tema",
-      description:birthdayThemes[theme].caption, font:"Coordinato all’evento", opening:"balloon", images:[], whatsapp:""};
+      description:variant?.variant.caption ?? birthdayThemes[theme].caption, font:"Coordinato all’evento", opening:"balloon", images:[], whatsapp:""};
     return <InvitePage slug={params.slug} published={{invitation,plan:"premium"}} />;
   }
   const withPhotos = params.slug === photoDemo;
@@ -46,6 +55,7 @@ export default function Page({ params }: { params: { slug: string } }) {
 function BirthdayDemos() {
   return <main className="mx-auto max-w-6xl px-4 py-8">
     <h1 className="font-editorial text-5xl">Compleanni Invitation PRO</h1>
+    <a className="mt-3 inline-flex min-h-11 items-center underline" href="/demo/varianti-compleanno">Vedi le 16 ambientazioni da collezione</a>
     <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
       {Object.entries(birthdayThemes).map(([id,theme]) => <a key={id} href={`/demo/compleanno-${id}`} className="block overflow-hidden rounded-xl border border-black/15 bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-700">
         <img src={birthdayArt(theme)} alt="" loading="lazy" className="aspect-[4/3] w-full object-cover" />
@@ -56,5 +66,22 @@ function BirthdayDemos() {
     <ul className="mt-3 flex flex-wrap gap-2">
       {Object.entries(footballPalettes).filter(([id])=>id !== "custom").map(([id,palette]) => <li key={id}><a href={`/demo/compleanno-calcio-${id}`} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-black/20 px-3 text-sm font-semibold"><span className="h-4 w-4 rounded-full" aria-hidden="true" style={{background:`linear-gradient(90deg,${palette.primary} 50%,${palette.secondary} 50%)`}} />{palette.label}</a></li>)}
     </ul>
+  </main>;
+}
+
+function VariantDemos() {
+  return <main className="mx-auto max-w-6xl px-4 py-8">
+    <a href="/demo/compleanni" className="inline-flex min-h-11 items-center underline">Torna ai compleanni</a>
+    <h1 className="font-editorial text-5xl">Ambientazioni Compleanno</h1>
+    <p className="mt-2 text-sm text-black/75">Sedici scenografie originali tra avventura, fiaba e stadio.</p>
+    {([ ["supereroi","Avventura"], ["principesse","Fiaba"], ["calcio","Stadio"] ] as const).map(([family,label]) => <section key={family} className="mt-6">
+      <h2 className="font-editorial text-3xl">{label}</h2>
+      <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+        {variantRoutes.filter(({variant})=>variant.family===family).map(({id,variant,slug}) => <a key={id} href={`/demo/${slug}`} className="overflow-hidden rounded-lg border border-black/15 bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-700">
+          <img src={`/demo/birthday-variant-${id}.webp`} alt="" loading="lazy" className="aspect-square w-full object-cover" />
+          <span className="block min-h-11 p-2 text-sm font-semibold">{variant.label}</span>
+        </a>)}
+      </div>
+    </section>)}
   </main>;
 }

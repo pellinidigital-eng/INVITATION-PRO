@@ -7,7 +7,7 @@ export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   // The share handler verifies the current purchase before reading or storing the request.
-  if ((pathname === "/api/share" && request.method === "POST") || PUBLIC_PATHS.has(pathname) || /^\/media\/[A-Za-z0-9_-]{16}\/(?:image-[0-5]|logo|video|music)$/.test(pathname) || /^\/(?:demo|invite|i)\/[^/]+$/u.test(pathname) || /^\/(?:openings|templates)\/[^/]+\.webp$/u.test(pathname)) {
+  if ((pathname === "/api/share" && request.method === "POST") || PUBLIC_PATHS.has(pathname) || /^\/media\/[A-Za-z0-9_-]{16}\/(?:image-[0-5]|logo|video|music|theme-art|theme-badge)$/.test(pathname) || /^\/(?:demo|invite|i)\/[^/]+$/u.test(pathname) || /^\/(?:openings|templates)\/[^/]+\.webp$/u.test(pathname)) {
     return NextResponse.next();
   }
 

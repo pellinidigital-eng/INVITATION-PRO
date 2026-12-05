@@ -62,6 +62,8 @@ const DRAFT_KEY = "invitation-creator-pro:draft:v1";
 const FILE_LIMITS = {
   images: 8 * 1024 * 1024,
   logo: 1024 * 1024,
+  themeArtwork: 8 * 1024 * 1024,
+  themeBadge: 8 * 1024 * 1024,
   video: maxMediaBytes,
   music: maxMediaBytes
 };
@@ -192,15 +194,21 @@ export function StudioApp() {
     setNotice("");
   }
 
-  async function readFiles(event: ChangeEvent<HTMLInputElement>, key: "images" | "logo" | "video" | "music") {
+  async function readFiles(event: ChangeEvent<HTMLInputElement>, key: keyof typeof FILE_LIMITS) {
     if (key === "music" && !features.music) {
       setNotice("La musica e inclusa nel piano Premium.");
       event.target.value = "";
       return;
     }
+    const themeFile = key === "themeArtwork" || key === "themeBadge";
+    if (themeFile && (active.eventType !== "compleanno" || active.themeRights !== "confirmed")) {
+      event.target.value = "";
+      setNotice("Conferma i diritti di utilizzo prima di caricare l’immagine.");
+      return;
+    }
     const files = Array.from(event.target.files ?? []);
     const accepted = files.filter((file) => {
-      const formats = key === "images" || key === "logo"
+      const formats = key === "images" || key === "logo" || themeFile
         ? ["image/jpeg", "image/png", "image/webp"]
         : key === "video" ? ["video/mp4", "video/webm"] : ["audio/mpeg", "audio/mp4", "audio/x-m4a"];
       return formats.includes(file.type) && file.size <= FILE_LIMITS[key];
@@ -221,7 +229,7 @@ export function StudioApp() {
       const values = [];
       // Resize one photo at a time to keep memory bounded on phones.
       for (const file of selected) {
-        const prepared = key === "images" ? await prepareInvitationPhoto(file) : file;
+        const prepared = key === "images" || themeFile ? await prepareInvitationPhoto(file) : file;
         values.push(await new Promise<string>((resolve, reject) => {
           const reader = new FileReader();
           reader.onload = () => resolve(String(reader.result));
@@ -233,8 +241,8 @@ export function StudioApp() {
       const candidate = { ...active, ...patch };
       if (!validateSharedMedia({
         images: candidate.images, logo: candidate.logo, video: candidate.video,
-        music: features.music ? candidate.music : undefined
-      }, features.music)) {
+        music: features.music ? candidate.music : undefined, themeArtwork: candidate.eventType === "compleanno" ? candidate.themeArtwork : undefined, themeBadge: candidate.eventType === "compleanno" ? candidate.themeBadge : undefined
+      }, features.music, candidate.eventType === "compleanno" && candidate.themeRights === "confirmed")) {
         setNotice("I media condivisi possono occupare fino a 2,7 MB in totale. Usa un formato supportato e riduci le dimensioni.");
         return;
       }
@@ -271,7 +279,8 @@ export function StudioApp() {
             body: JSON.stringify({
               payload, plan: publicPlan,
               media: { images: invitation.images, logo: invitation.logo, video: invitation.video,
-                music: features.music ? invitation.music : undefined }
+                music: features.music ? invitation.music : undefined, themeArtwork: publicPlan === "premium" ? invitation.themeArtwork : undefined,
+                themeBadge: publicPlan === "premium" ? invitation.themeBadge : undefined }
             })
           });
           if (!response.ok) throw new Error("Link breve non disponibile");
@@ -550,7 +559,7 @@ export function StudioApp() {
         </aside>
 
         <section className="space-y-4">
-          {plan === "premium" && active.eventType === "compleanno" && <BirthdayConfigurator invitation={active} update={update} />}
+          {plan === "premium" && active.eventType === "compleanno" && <BirthdayConfigurator invitation={active} update={update} readMedia={(event, slot) => readFiles(event, slot)} />}
           <Panel title="Personalizzazione contenuti" icon={<FileText size={17} />}>
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="Nomi" maxLength={86} value={active.names} onChange={(value) => update({ names: value })} />

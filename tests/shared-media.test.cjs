@@ -208,3 +208,63 @@ test('birthday settings survive sharing, preserve numeric overrides and reject i
   assert.equal(normalizeInvitation({...draft,balloonNumber:'101',birthdayAge:'0',birthdayTheme:'invalid',balloonMaterial:'invalid'}).birthdayTheme,undefined);
   assert.equal(normalizeInvitation({...blankInvitation,names:'Mario & Giulia'}).birthdayTheme,undefined);
 });
+
+test('birthday variants resolve only in their family and survive text links without raster bytes', () => {
+  const { blankInvitation } = load('lib/invitation-data');
+  const { birthdayVariants } = load('lib/birthday-variants');
+  const { resolveBirthday } = load('lib/birthday-themes');
+  const { normalizeInvitation } = load('lib/invitation-utils');
+  const { encodeInvitation, decodeInvitation } = load('lib/share');
+  assert.equal(Object.keys(birthdayVariants).length, 16);
+  for (const [id, variant] of Object.entries(birthdayVariants)) {
+    const draft = { ...blankInvitation, names: 'Sofia', eventType: 'compleanno', birthdayTheme: variant.family,
+      birthdayVariant: id, birthdayAge: '30', balloonNumber: '100', themeRights: 'confirmed', themeArtwork: png, themeBadge: png };
+    const shared = normalizeInvitation(decodeInvitation(encodeInvitation(draft)));
+    assert.equal(resolveBirthday(shared).artwork, `variant-${id}`);
+    assert.equal(resolveBirthday(shared).number, '100');
+    assert.equal(shared.themeRights, 'confirmed');
+    assert.equal(shared.themeArtwork, undefined);
+    assert.equal(shared.themeBadge, undefined);
+    assert.equal(normalizeInvitation({ ...draft, birthdayTheme: 'safari' }).birthdayVariant, undefined);
+  }
+  assert.equal(resolveBirthday({ themeRights:'confirmed', themeArtwork:'https://example.test/asset.png' }).image, undefined);
+  assert.equal(resolveBirthday({ themeArtwork:png }).image, undefined);
+});
+
+test('organizer theme media require an authenticated premium birthday with declared rights', async () => {
+  const previous = process.env.BLOB_READ_WRITE_TOKEN;
+  process.env.BLOB_READ_WRITE_TOKEN = 'simulated-local-store';
+  try {
+    shareSession = { ok: true };
+    const { POST } = load('app/api/share/route');
+    const { getPublishedInvitation, getPublishedMedia } = load('lib/published-invitation');
+    const data = (body) => JSON.stringify(body);
+    const payload = (fields) => Buffer.from(data({ names: 'Sofia', birthdayTheme: 'calcio', birthdayVariant: 'nerazzurra', ...fields })).toString('base64url');
+    const valid = payload({ eventType: 'compleanno', themeRights: 'confirmed' });
+    const undeclared = payload({ eventType: 'compleanno' });
+    const media = { themeArtwork: png, themeBadge: png };
+    const publish = (payload, plan, media) => POST(new Request('http://localhost/api/share', {
+      method:'POST', headers:{ 'content-type':'application/json' }, body: data({ payload, plan, media })
+    }));
+    assert.equal((await publish(valid, 'free', media)).status, 422);
+    assert.equal((await publish(undeclared, 'premium', media)).status, 422);
+    assert.equal((await publish(payload({ eventType:'matrimonio', themeRights:'confirmed' }), 'premium', media)).status, 422);
+    assert.equal((await publish(valid, 'premium', { themeBadge:'data:image/svg+xml;base64,PHN2Zz4=' })).status, 422);
+
+    const accepted = await publish(valid, 'premium', media);
+    assert.equal(accepted.status, 201);
+    const { code } = await accepted.json();
+    const guest = await getPublishedInvitation(code);
+    assert.equal(guest.invitation.themeArtwork, `/media/${code}/theme-art`);
+    assert.equal(guest.invitation.themeBadge, `/media/${code}/theme-badge`);
+    assert.equal((await getPublishedMedia(code, 'theme-art')).mime, 'image/png');
+    assert.equal((await getPublishedMedia(code, 'theme-badge')).mime, 'image/png');
+    const unconfirmed = 'unconfirmed12345';
+    records.set(`invitations/v1/${unconfirmed}.json`, data({ payload:undeclared, plan:'premium', media:{ 'theme-badge':png } }));
+    assert.equal((await getPublishedInvitation(unconfirmed)).invitation.themeBadge, undefined);
+    assert.equal(await getPublishedMedia(unconfirmed, 'theme-badge'), null);
+  } finally {
+    if (previous === undefined) delete process.env.BLOB_READ_WRITE_TOKEN;
+    else process.env.BLOB_READ_WRITE_TOKEN = previous;
+  }
+});

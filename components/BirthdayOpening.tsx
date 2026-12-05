@@ -7,19 +7,20 @@ export function BirthdayBalloons({ invitation, onPop }: { invitation: Invitation
   const theme = resolveBirthday(invitation);
   const digits = theme.mode !== "classic" && theme.number ? Array.from(theme.number) : [];
   const balloons = digits.length ? digits : [null];
+  const badge = theme.badge && <img className="bday-balloon__badge" src={theme.badge} alt="" />;
   const mixed = theme.mode === "mixed" && digits.length > 0;
   return <div className="bday-balloons" data-balloon-count={balloons.length} data-balloon-mode={theme.mode} data-balloon-material={theme.material}
-    data-mixed={mixed} style={{"--balloon-colour":theme.color, "--balloon-trim":theme.secondary, "--balloon-count":balloons.length} as CSSProperties}>
-    {mixed && <span className="bday-balloon bday-balloon--side bday-balloon--left" aria-hidden="true"><span className="bday-balloon__skin"><span>{theme.ornament}</span></span></span>}
+    data-mixed={mixed} data-bday-mood={theme.mood} style={{"--balloon-colour":theme.color, "--balloon-trim":theme.secondary, "--balloon-count":balloons.length, "--balloon-art": theme.mood ? `url("${theme.image ?? birthdayArt(theme)}")` : undefined} as CSSProperties}>
+    {mixed && <span className="bday-balloon bday-balloon--side bday-balloon--left" aria-hidden="true"><span className="bday-balloon__skin"><span>{theme.mood ? "" : theme.ornament}</span>{badge}</span></span>}
     {balloons.map((digit,index) => {
       const style = {"--balloon-order":index} as CSSProperties;
-      const skin = <span className="bday-balloon__skin" aria-hidden="true"><span>{digit ?? theme.age ?? theme.ornament}</span></span>;
+      const skin = <span className="bday-balloon__skin" aria-hidden="true"><span>{digit ?? theme.age ?? (theme.mood ? "" : theme.ornament)}</span>{badge}</span>;
       const className = `bday-balloon ${digit === null ? "bday-balloon--round" : "bday-balloon--digit"}`;
       return onPop ? <button className={className} key={`${index}-${digit}`} type="button" style={style} onClick={onPop}
         aria-label={digit === null ? "Fai scoppiare il palloncino" : `Fai scoppiare il palloncino ${digit}, posizione ${index + 1}`}>{skin}</button>
         : <span className={className} key={`${index}-${digit}`} style={style} aria-hidden="true">{skin}</span>;
     })}
-    {mixed && <span className="bday-balloon bday-balloon--side bday-balloon--right" aria-hidden="true"><span className="bday-balloon__skin"><span>{theme.ornament}</span></span></span>}
+    {mixed && <span className="bday-balloon bday-balloon--side bday-balloon--right" aria-hidden="true"><span className="bday-balloon__skin"><span>{theme.mood ? "" : theme.ornament}</span>{badge}</span></span>}
   </div>;
 }
 
@@ -71,8 +72,8 @@ export function BirthdayOpening({ invitation, compact, opening, duration, onStar
   }
 
   return <section className={`bday-opening ${compact ? "bday-opening--compact" : ""}`} data-bday-opening={opening}
-    data-bday-theme={invitation.birthdayTheme ?? "elegante"} data-bday-background={theme.background} data-bday-burst={theme.burst}
-    style={{"--bday-art":`url(${birthdayArt(theme)})`, "--bday-primary":theme.primary, "--bday-secondary":theme.secondary,
+    data-bday-theme={invitation.birthdayTheme ?? "elegante"} data-birthday-variant={invitation.birthdayVariant} data-bday-mood={theme.mood} data-bday-background={theme.background} data-bday-burst={theme.burst}
+    style={{"--bday-art":`url("${theme.image ?? birthdayArt(theme)}")`, "--bday-primary":theme.primary, "--bday-secondary":theme.secondary,
       "--bday-paper":theme.paper, "--bday-ink":theme.ink, "--bday-duration":`${duration}ms`, "--bday-font":font.family} as CSSProperties}>
     <div className="bday-opening__copy"><span>{theme.label}</span><p>{theme.caption}</p></div>
     <div className="bday-opening__stage">

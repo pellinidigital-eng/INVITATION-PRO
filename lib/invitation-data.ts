@@ -82,6 +82,10 @@ export type Invitation = {
   envelopeColor?: string;
   sealColor?: string;
   sealMonogram?: string;
+  birthdayVariant?: import("./birthday-variants").BirthdayVariantId;
+  themeRights?: "confirmed";
+  themeArtwork?: string;
+  themeBadge?: string;
   birthdayTheme?: import("./birthday-themes").BirthdayThemeId;
   footballPalette?: import("./birthday-themes").FootballPalette;
   birthdayAge?: string;

@@ -1,3 +1,5 @@
+import type { ChangeEvent } from "react";
+import { birthdayVariantFor, birthdayVariants, type BirthdayVariantId } from "@/lib/birthday-variants";
 import { BirthdayBalloons } from "@/components/BirthdayOpening";
 import { balloonMaterials, balloonModes, birthdayArt, birthdayBackgrounds, birthdayBursts, birthdayButtons, birthdayCountdowns, birthdayDecorations, birthdayFrames, birthdaySeparators, birthdayThemes, defaultBirthdayTheme, footballPalettes, resolveBirthday, type BirthdayThemeId } from "@/lib/birthday-themes";
 import type { Invitation } from "@/lib/invitation-data";
@@ -14,11 +16,15 @@ const details = [
 
 const field = "mt-1 min-h-11 w-full rounded-lg border border-black/15 bg-white px-2 text-base";
 
-export function BirthdayConfigurator({ invitation, update }: { invitation: Invitation; update: (patch: Partial<Invitation>) => void }) {
+export function BirthdayConfigurator({ invitation, update, readMedia }: {
+  invitation: Invitation; update: (patch: Partial<Invitation>) => void;
+  readMedia: (event: ChangeEvent<HTMLInputElement>, slot: "themeArtwork" | "themeBadge") => void;
+}) {
   const themeId = invitation.birthdayTheme ?? defaultBirthdayTheme;
   const theme = resolveBirthday(invitation);
-  function selectTheme(id: BirthdayThemeId) {
-    update({ birthdayTheme:id, opening:"balloon", font:"Coordinato all’evento", footballPalette:undefined,
+  const variants = Object.entries(birthdayVariants).filter(([, variant]) => variant.family === themeId);
+  function selectTheme(id: BirthdayThemeId, variant?: BirthdayVariantId) {
+    update({ birthdayVariant:variant, birthdayTheme:id, opening:"balloon", font:"Coordinato all’evento", footballPalette:undefined,
       balloonMode:undefined, balloonMaterial:undefined, balloonColor:undefined, birthdayPrimary:undefined, birthdaySecondary:undefined,
       birthdayBackground:undefined, birthdayBurst:undefined, birthdayFrame:undefined, birthdayDecoration:undefined,
       birthdayCountdown:undefined, birthdayButton:undefined, birthdaySeparator:undefined, birthdayFarewell:undefined });
@@ -35,9 +41,16 @@ export function BirthdayConfigurator({ invitation, update }: { invitation: Invit
         <span className="block min-h-11 p-2 text-sm font-semibold">{item.label}</span>
       </button>)}
     </div>
+    {variants.length > 0 && <div className="grid grid-cols-2 gap-2 sm:grid-cols-3" aria-label="Ambientazioni">
+      {variants.map(([id,item]) => <button key={id} type="button" aria-pressed={invitation.birthdayVariant === id}
+          onClick={() => selectTheme(themeId,id as BirthdayVariantId)} className="overflow-hidden rounded-lg border border-black/15 text-left aria-pressed:ring-2 aria-pressed:ring-indigo-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-700">
+          <img src={`/demo/birthday-variant-${id}.webp`} alt="" loading="lazy" className="aspect-[4/3] w-full object-cover" />
+          <span className="block min-h-11 p-2 text-sm font-semibold">{item.label}</span>
+        </button>)}
+    </div>}
     {themeId === "calcio" && <label className="block text-sm font-medium">Palette calcio
-      <select className={field} value={invitation.footballPalette ?? ""} onChange={(event) => update({ footballPalette:(event.target.value || undefined) as Invitation["footballPalette"], birthdayPrimary:undefined,birthdaySecondary:undefined })}>
-        <option value="">Verde campo</option>
+      <select className={field} value={invitation.footballPalette ?? birthdayVariantFor(themeId,invitation.birthdayVariant)?.club ?? ""} onChange={(event) => update({ footballPalette:(event.target.value || undefined) as Invitation["footballPalette"], birthdayPrimary:undefined,birthdaySecondary:undefined })}>
+        {!invitation.birthdayVariant && <option value="">Verde campo</option>}
         {Object.entries(footballPalettes).map(([id,item]) => <option key={id} value={id}>{item.label}</option>)}
       </select>
     </label>}
@@ -86,6 +99,17 @@ export function BirthdayConfigurator({ invitation, update }: { invitation: Invit
         </label>)}
         <label className="text-sm sm:col-span-2">Chiusura dell’invito<input className={field} maxLength={170} value={invitation.birthdayFarewell ?? ""} placeholder={theme.farewell} onChange={event=>update({birthdayFarewell:event.target.value})} /></label>
       </div>
+    </details>
+    <details className="rounded-lg border border-black/10 p-3">
+      <summary className="min-h-11 cursor-pointer text-sm font-semibold">Immagini e stemmi personalizzati</summary>
+      <p className="text-sm text-black/75">Puoi sostituire l’ambientazione del tema e aggiungere un personaggio o uno stemma. I file JPEG, PNG e WebP possono essere caricati solo se hai il diritto di usarli e condividerli.</p>
+      <label className="my-2 flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={invitation.themeRights === "confirmed"}
+        onChange={event => update(event.target.checked ? {themeRights:"confirmed",birthdayTheme:themeId} : {themeRights:undefined,themeArtwork:undefined,themeBadge:undefined,publishedLink:undefined})} /> Confermo di avere i diritti di utilizzo e condivisione</label>
+      {invitation.themeRights === "confirmed" && ([ ["themeArtwork", "Ambientazione o copertina"], ["themeBadge", "Personaggio o stemma"] ] as const).map(([slot,label]) => <div key={slot} className="mb-3">
+        <label className="block text-sm font-medium">{label}<input type="file" accept="image/jpeg,image/png,image/webp" className="mt-1 block w-full min-w-0 text-sm" onChange={event => readMedia(event,slot)} /></label>
+        {invitation[slot] && <div className="mt-2 flex items-center gap-2"><img src={invitation[slot]} alt={`Anteprima ${label.toLowerCase()}`} className="size-12 rounded-md object-cover" />
+          <button type="button" className="min-h-11 text-sm underline" onClick={() => update({[slot]:undefined,publishedLink:undefined})}>Ripristina {label.toLowerCase()}</button></div>}
+      </div>)}
     </details>
     <p className="text-sm text-black/75">Musica suggerita: {theme.music}. Puoi caricare un brano autorizzato nel pannello dei media.</p>
   </section>;

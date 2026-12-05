@@ -77,11 +77,12 @@ export function TemplateStage({ invitation, compact = false, capture = false, pl
 
   return (
     <article id={capture ? "invite-capture" : undefined} className={`guest-paper ${compact ? "guest-paper--compact" : ""}`} style={paperStyle}
-      data-birthday-theme={birthday ? invitation.birthdayTheme : undefined} data-bday-background={birthday?.background}
+      data-birthday-theme={birthday ? invitation.birthdayTheme : undefined} data-birthday-variant={birthday ? invitation.birthdayVariant : undefined} data-bday-mood={birthday?.mood} data-bday-background={birthday?.background}
       data-bday-frame={birthday?.frame} data-bday-countdown={birthday?.countdown} data-bday-buttons={birthday?.button}
       data-bday-separator={birthday?.separator} data-event-motif={design.motif} data-template={template.id} data-template-align={extra?.align ?? "center"}>
       <header className="guest-front">
         <div className="guest-front__copy">
+          {birthday?.badge && <img src={birthday.badge} alt="" className="bday-guest-badge" /> }
           {invitation.logo && <img src={invitation.logo} alt="Logo dell’evento" className="guest-logo" />}
           <Ornament mark={ornament} />
           <p className="guest-kicker">{birthday?.label ?? (compact ? template.name : design.label)}</p>
@@ -98,7 +99,7 @@ export function TemplateStage({ invitation, compact = false, capture = false, pl
             </button> : <img src={cover} alt="" decoding="async" />}
           </figure>
         )}
-        {!cover && birthday && <img src={birthdayArt(birthday)} className="bday-cover-art" alt="" decoding="async" />}
+        {!cover && birthday && <img src={birthday.image ?? birthdayArt(birthday)} className="bday-cover-art" alt="" decoding="async" />}
         {!cover && !birthday && artwork && <img src={artwork.src} alt="" className="guest-artwork" data-position={artwork.position} />}
       </header>
 

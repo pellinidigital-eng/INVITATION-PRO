@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { ACCESS_COOKIE_NAME, toolAccessUnavailable, verifySessionCookie } from "@/lib/protected-access";
 import { publishInvitation } from "@/lib/published-invitation";
+import { decodeInvitation } from "@/lib/share";
 import { maxShareBytes, validateSharedMedia } from "@/lib/shared-media";
 
 async function readShareBody(request: Request) {
@@ -46,7 +47,9 @@ export async function POST(request: Request) {
       !/^[A-Za-z0-9_-]+$/.test(input.payload) || (input.plan !== "free" && input.plan !== "premium")) {
     return Response.json({ error: "Invito non valido" }, { status: 400 });
   }
-  const media = validateSharedMedia(input.media, input.plan === "premium");
+  const invitation = decodeInvitation(input.payload);
+  const premium = input.plan === "premium";
+  const media = validateSharedMedia(input.media, premium, premium && invitation?.eventType === "compleanno" && invitation.themeRights === "confirmed");
   if (!media) {
     return Response.json({ error: "File non supportati o troppo grandi" }, { status: 422 });
   }
