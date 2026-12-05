@@ -72,7 +72,9 @@ export function BirthdayOpening({ invitation, compact, opening, duration, onStar
   }
 
   return <section className={`bday-opening ${compact ? "bday-opening--compact" : ""}`} data-bday-opening={opening}
-    data-bday-theme={invitation.birthdayTheme ?? "elegante"} data-birthday-variant={invitation.birthdayVariant} data-bday-mood={theme.mood} data-bday-background={theme.background} data-bday-burst={theme.burst}
+    data-bday-theme={invitation.birthdayTheme ?? "elegante"} data-birthday-variant={invitation.birthdayVariant}
+    data-bday-mood={theme.mood} data-bday-stage-photo={theme.mood && !theme.image ? theme.mood : undefined} data-bday-extra-balloons={invitation.balloonMode === "mixed" ? "true" : undefined}
+    data-bday-background={theme.background} data-bday-burst={theme.burst}
     style={{"--bday-art":`url("${theme.image ?? birthdayArt(theme)}")`, "--bday-primary":theme.primary, "--bday-secondary":theme.secondary,
       "--bday-paper":theme.paper, "--bday-ink":theme.ink, "--bday-duration":`${duration}ms`, "--bday-font":font.family} as CSSProperties}>
     <div className="bday-opening__copy"><span>{theme.label}</span><p>{theme.caption}</p></div>

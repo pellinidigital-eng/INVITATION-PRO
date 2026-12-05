@@ -70,18 +70,34 @@ function BirthdayDemos() {
 }
 
 function VariantDemos() {
-  return <main className="mx-auto max-w-6xl px-4 py-8">
-    <a href="/demo/compleanni" className="inline-flex min-h-11 items-center underline">Torna ai compleanni</a>
-    <h1 className="font-editorial text-5xl">Ambientazioni Compleanno</h1>
-    <p className="mt-2 text-sm text-black/75">Sedici scenografie originali tra avventura, fiaba e stadio.</p>
-    {([ ["supereroi","Avventura"], ["principesse","Fiaba"], ["calcio","Stadio"] ] as const).map(([family,label]) => <section key={family} className="mt-6">
-      <h2 className="font-editorial text-3xl">{label}</h2>
+  const sections = [
+    { family:"supereroi", id:"avventura", label:"Avventura" },
+    { family:"principesse", id:"fiaba", label:"Fiaba" },
+    { family:"calcio", id:"stadio", label:"Stadio" }
+  ] as const;
+  return <main className="mx-auto max-w-6xl px-4 py-8 sm:px-7">
+    <h1 className="font-editorial text-4xl sm:text-6xl">Ambientazioni Compleanno</h1>
+    <p className="mt-2 text-sm text-black/75">Scegli una scenografia e prova l’apertura come la vedrà un invitato.</p>
+    <nav aria-label="Categorie delle demo" className="mt-4 flex flex-wrap gap-x-4 gap-y-1">
+      {sections.map(({id,label}) => <a key={id} href={`#${id}`} className="inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4">{label}</a>)}
+      <a href="#classici" className="inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4">Temi classici</a>
+    </nav>
+    {sections.map(({family,id,label}) => <section key={id} id={id} data-birthday-collection className="mt-9" aria-labelledby={`titolo-${id}`}>
+      <h2 id={`titolo-${id}`} className="font-editorial text-3xl">{label}</h2>
       <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-        {variantRoutes.filter(({variant})=>variant.family===family).map(({id,variant,slug}) => <a key={id} href={`/demo/${slug}`} className="overflow-hidden rounded-lg border border-black/15 bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-700">
-          <img src={`/demo/birthday-variant-${id}.webp`} alt="" loading="lazy" className="aspect-square w-full object-cover" />
-          <span className="block min-h-11 p-2 text-sm font-semibold">{variant.label}</span>
+        {variantRoutes.filter(({variant}) => variant.family === family).map(({id,variant,slug}) => <a key={id} href={`/demo/${slug}`} className="overflow-hidden rounded-xl border border-black/15 bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-700">
+          <img src={`/demo/birthday-variant-${id}.webp`} alt="" loading="lazy" className="aspect-[4/5] w-full object-cover" />
+          <span className="block min-h-11 px-2.5 py-2 text-sm font-semibold">{variant.label}</span>
         </a>)}
       </div>
     </section>)}
+    <section id="classici" className="mt-9" aria-labelledby="titolo-classici">
+      <h2 id="titolo-classici" className="font-editorial text-3xl">Temi classici</h2>
+      <ul className="mt-2 grid grid-cols-2 gap-x-3 sm:grid-cols-3 lg:grid-cols-4">
+        {Object.entries(birthdayThemes).map(([id,theme]) => <li key={id}>
+          <a href={`/demo/compleanno-${id}`} className="inline-flex min-h-11 items-center text-sm underline underline-offset-4">{theme.label}</a>
+        </li>)}
+      </ul>
+    </section>
   </main>;
 }

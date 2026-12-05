@@ -455,6 +455,42 @@ button.bday-balloon:focus-visible {outline:3px solid var(--bday-ink);outline-off
 /* The photographic backdrop leads the specialist themes. */
 .bday-opening[data-bday-mood]::before { opacity:.94; background-image:linear-gradient(180deg,var(--bday-paper),transparent 25%,#10102020 61%,var(--bday-paper)),var(--bday-art); }
 .bday-opening[data-bday-mood]::after { opacity:.08; }
+.bday-opening[data-bday-stage-photo] {
+  --birthday-stage-shade:#10121c;
+  background:var(--birthday-stage-shade);
+  color:#fff9ed;
+}
+.bday-opening[data-bday-stage-photo]::before {
+  background-image:linear-gradient(180deg,var(--birthday-stage-shade) 7%,#0b0c1540 24%,transparent 40%,transparent 70%,#0b0c1558 84%,var(--birthday-stage-shade) 93%),var(--bday-art);
+  background-size:100% 100%,max(100%,86dvh) auto;
+  opacity:1;
+}
+.bday-opening[data-bday-stage-photo]::after { opacity:0; }
+[data-bday-stage-photo] .bday-opening__copy {
+  padding:.55rem .85rem;
+  background:#10121c9c;
+  border-block-start:1px solid #fff9ed70;
+  text-shadow:0 1px 5px #070914;
+}
+[data-bday-stage-photo] .bday-opening__controls :is(p,button) {
+  background:#10121ce8;
+}
+[data-bday-stage-photo] button.bday-balloon:focus-visible { outline-color:#fff9ed; }
+[data-bday-stage-photo] .bday-balloon--digit .bday-balloon__skin > span {
+  -webkit-text-stroke:.014em #fff7;
+  filter:drop-shadow(0 .08em .06em #0b0c15bb);
+}
+[data-bday-stage-photo] .bday-opening__reveal { color:var(--bday-ink); }
+.bday-opening[data-bday-stage-photo="stadium"] {
+  --birthday-stage-shade:#0b0c15;
+}
+.bday-opening[data-bday-stage-photo="stadium"]::before {
+  background-size:100% 100%,max(100%,61dvh) auto;
+}
+[data-bday-stage-photo="stadium"]:not([data-bday-extra-balloons]) .bday-balloon--side { visibility:hidden; }
+@media (min-aspect-ratio:3/4) {
+  .bday-opening[data-bday-stage-photo]::before { background-size:100% 100%,cover; }
+}
 [data-bday-mood] :is(.bday-balloon--round,.bday-balloon--side) .bday-balloon__skin::before {
   content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none; opacity:.34;
   background:radial-gradient(ellipse at 29% 21%,#fff5,transparent 52%),var(--balloon-art) center/cover;
@@ -466,6 +502,8 @@ button.bday-balloon:focus-visible {outline:3px solid var(--bday-ink);outline-off
 .bday-guest-badge { width:min(4rem,24%); aspect-ratio:1; object-fit:contain; margin:0 auto .5rem; }
 .guest-paper[data-bday-mood="stadium"] .guest-front::before { opacity:.13; }
 .guest-paper[data-bday-mood="stadium"] .bday-cover-art { aspect-ratio:16/9; }
+.bday-cover-art[data-bday-stage-photo="stadium"] { width:min(100%,25rem); }
+.guest-paper .bday-cover-art[data-bday-stage-photo="stadium"] { aspect-ratio:4/5; object-position:center 73%; }
 .guest-paper[data-bday-mood="rose"] .bday-cover-art { object-position:50% 34%; }
 [data-bday-mood="stadium"] .bday-burst i { border-radius:0; transform-origin:30% 50%; }
 [data-bday-mood="storm"] .bday-burst::before { background:radial-gradient(ellipse,#d8e8ff,transparent 49%); }

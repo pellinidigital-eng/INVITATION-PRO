@@ -99,7 +99,8 @@ export function TemplateStage({ invitation, compact = false, capture = false, pl
             </button> : <img src={cover} alt="" decoding="async" />}
           </figure>
         )}
-        {!cover && birthday && <img src={birthday.image ?? birthdayArt(birthday)} className="bday-cover-art" alt="" decoding="async" />}
+        {!cover && birthday && <img src={birthday.image ?? birthdayArt(birthday)} className="bday-cover-art"
+          data-bday-stage-photo={!birthday.image ? birthday.mood : undefined} alt="" decoding="async" />}
         {!cover && !birthday && artwork && <img src={artwork.src} alt="" className="guest-artwork" data-position={artwork.position} />}
       </header>
 
