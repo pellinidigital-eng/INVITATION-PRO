@@ -54,7 +54,7 @@ export async function POST(request: Request) {
     return Response.json({ error: "File non supportati o troppo grandi" }, { status: 422 });
   }
   try {
-    const code = await publishInvitation(input.payload, input.plan, media);
+    const code = await publishInvitation(input.payload, input.plan, media, session.value.sub);
     return code
       ? Response.json({ code }, { status: 201 })
       : Response.json({ error: "Invito non valido" }, { status: 400 });

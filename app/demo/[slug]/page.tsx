@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { InvitePage } from "@/components/InvitePage";
 import { birthdayArt, birthdayDemoSlugs, birthdayThemes, footballPalettes, isBirthdayTheme, type FootballPalette } from "@/lib/birthday-themes";
-import { birthdayVariants, type BirthdayVariantId } from "@/lib/birthday-variants";
+import { birthdayVariants, birthdayVariantArtwork, type BirthdayVariantId } from "@/lib/birthday-variants";
 import { demoInvitations, type Invitation } from "@/lib/invitation-data";
 
 export const metadata: Metadata = {
@@ -34,7 +34,7 @@ export default function Page({ params }: { params: { slug: string } }) {
     const birthdayAge = theme === "diciotto" ? "18" : theme === "adulti" ? "50" : theme === "elegante" ? "40" : "8";
     const invitation: Invitation = {...demo, slug:params.slug, birthdayTheme:theme, birthdayVariant:variant?.id, footballPalette:theme === "calcio" ? palette as FootballPalette | undefined : undefined,
       birthdayAge, names:"Sofia", date:"2027-07-12", time:"18:30", place:"Sala delle feste, Roma", dressCode:"Un dettaglio in tema",
-      description:variant?.variant.caption ?? birthdayThemes[theme].caption, font:"Coordinato all’evento", opening:"balloon", images:[], whatsapp:""};
+      description:"", font:"Coordinato all’evento", opening:"balloon", images:[], whatsapp:""};
     return <InvitePage slug={params.slug} published={{invitation,plan:"premium"}} />;
   }
   const withPhotos = params.slug === photoDemo;
@@ -55,7 +55,7 @@ export default function Page({ params }: { params: { slug: string } }) {
 function BirthdayDemos() {
   return <main className="mx-auto max-w-6xl px-4 py-8">
     <h1 className="font-editorial text-5xl">Compleanni Invitation PRO</h1>
-    <a className="mt-3 inline-flex min-h-11 items-center underline" href="/demo/varianti-compleanno">Vedi le 16 ambientazioni da collezione</a>
+    <a className="mt-3 inline-flex min-h-11 items-center underline" href="/demo/varianti-compleanno">Vedi le ambientazioni da collezione</a>
     <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
       {Object.entries(birthdayThemes).map(([id,theme]) => <a key={id} href={`/demo/compleanno-${id}`} className="block overflow-hidden rounded-xl border border-black/15 bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-700">
         <img src={birthdayArt(theme)} alt="" loading="lazy" className="aspect-[4/3] w-full object-cover" />
@@ -86,7 +86,7 @@ function VariantDemos() {
       <h2 id={`titolo-${id}`} className="font-editorial text-3xl">{label}</h2>
       <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
         {variantRoutes.filter(({variant}) => variant.family === family).map(({id,variant,slug}) => <a key={id} href={`/demo/${slug}`} className="overflow-hidden rounded-xl border border-black/15 bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-700">
-          <img src={`/demo/birthday-variant-${id}.webp`} alt="" loading="lazy" className="aspect-[4/5] w-full object-cover" />
+          <img src={`/demo/birthday-${birthdayVariantArtwork(id)}.webp`} alt="" loading="lazy" className="aspect-[4/5] w-full object-cover" />
           <span className="block min-h-11 px-2.5 py-2 text-sm font-semibold">{variant.label}</span>
         </a>)}
       </div>

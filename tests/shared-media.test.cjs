@@ -6,15 +6,19 @@ const ts = require("typescript");
 
 const records = new Map();
 let shareSession;
+class BlobPreconditionFailedError extends Error {}
 const blob = {
+  BlobPreconditionFailedError,
   async put(key, body, options) {
     assert.equal(options.access, "private");
     assert.equal(options.addRandomSuffix, false);
+    if (options.allowOverwrite === false && records.has(key)) throw new BlobPreconditionFailedError();
+    if (options.ifMatch !== undefined && options.ifMatch !== records.get(key)) throw new BlobPreconditionFailedError();
     records.set(key, body);
   },
   async get(key, options) {
     assert.equal(options.access, "private");
-    return records.has(key) ? { statusCode: 200, stream: new Response(records.get(key)).body } : null;
+    return records.has(key) ? { statusCode: 200, stream: new Response(records.get(key)).body, blob:{ etag:records.get(key) } } : null;
   }
 };
 
@@ -97,7 +101,7 @@ test("a second instance resolves a private Blob record into public guest media r
 });
 
 test("upload route caps a streamed body and returns controlled storage errors", async () => {
-  shareSession = {ok:true};
+  shareSession = {ok:true,value:{sub:"fixture"}};
   const upload = load("app/api/share/route");
   const routeRequest = (body) => new Request("http://localhost/api/share", {
     method: "POST", headers: { "content-type": "application/json" }, body
@@ -215,12 +219,12 @@ test('birthday variants resolve only in their family and survive text links with
   const { resolveBirthday } = load('lib/birthday-themes');
   const { normalizeInvitation } = load('lib/invitation-utils');
   const { encodeInvitation, decodeInvitation } = load('lib/share');
-  assert.equal(Object.keys(birthdayVariants).length, 16);
+  assert.equal(Object.keys(birthdayVariants).length, 21);
   for (const [id, variant] of Object.entries(birthdayVariants)) {
     const draft = { ...blankInvitation, names: 'Sofia', eventType: 'compleanno', birthdayTheme: variant.family,
       birthdayVariant: id, birthdayAge: '30', balloonNumber: '100', themeRights: 'confirmed', themeArtwork: png, themeBadge: png };
     const shared = normalizeInvitation(decodeInvitation(encodeInvitation(draft)));
-    assert.equal(resolveBirthday(shared).artwork, `variant-${id}`);
+    assert.equal(resolveBirthday(shared).artwork, variant.artwork ?? `variant-${id}`);
     assert.equal(resolveBirthday(shared).number, '100');
     assert.equal(shared.themeRights, 'confirmed');
     assert.equal(shared.themeArtwork, undefined);
@@ -235,14 +239,14 @@ test('organizer theme media require an authenticated premium birthday with decla
   const previous = process.env.BLOB_READ_WRITE_TOKEN;
   process.env.BLOB_READ_WRITE_TOKEN = 'simulated-local-store';
   try {
-    shareSession = { ok: true };
+    shareSession = { ok: true, value:{sub:"fixture"} };
     const { POST } = load('app/api/share/route');
     const { getPublishedInvitation, getPublishedMedia } = load('lib/published-invitation');
     const data = (body) => JSON.stringify(body);
     const payload = (fields) => Buffer.from(data({ names: 'Sofia', birthdayTheme: 'calcio', birthdayVariant: 'nerazzurra', ...fields })).toString('base64url');
     const valid = payload({ eventType: 'compleanno', themeRights: 'confirmed' });
     const undeclared = payload({ eventType: 'compleanno' });
-    const media = { themeArtwork: png, themeBadge: png };
+    const media = { themeArtwork: png, themeBadge: png, themeCharacter: png };
     const publish = (payload, plan, media) => POST(new Request('http://localhost/api/share', {
       method:'POST', headers:{ 'content-type':'application/json' }, body: data({ payload, plan, media })
     }));
@@ -257,6 +261,8 @@ test('organizer theme media require an authenticated premium birthday with decla
     const guest = await getPublishedInvitation(code);
     assert.equal(guest.invitation.themeArtwork, `/media/${code}/theme-art`);
     assert.equal(guest.invitation.themeBadge, `/media/${code}/theme-badge`);
+    assert.equal(guest.invitation.themeCharacter, `/media/${code}/theme-character`);
+    assert.equal((await getPublishedMedia(code, 'theme-character')).mime, 'image/png');
     assert.equal((await getPublishedMedia(code, 'theme-art')).mime, 'image/png');
     assert.equal((await getPublishedMedia(code, 'theme-badge')).mime, 'image/png');
     const unconfirmed = 'unconfirmed12345';
@@ -267,4 +273,67 @@ test('organizer theme media require an authenticated premium birthday with decla
     if (previous === undefined) delete process.env.BLOB_READ_WRITE_TOKEN;
     else process.env.BLOB_READ_WRITE_TOKEN = previous;
   }
+});
+
+test('RSVP API isolates organizers, preserves concurrent responses and supports private guest edits', async () => {
+  const prior = process.env.BLOB_READ_WRITE_TOKEN;
+  process.env.BLOB_READ_WRITE_TOKEN = 'local-rsvp-store';
+  try {
+    const { publishInvitation, getPublishedInvitation } = load('lib/published-invitation');
+    const organizer = load('app/api/rsvp/[code]/organizer/route');
+    const guest = load('app/api/rsvp/[code]/route');
+    const code = await publishInvitation(invite, 'premium', {}, 'organizer-a');
+    const legacy = await publishInvitation(invite, 'premium', {});
+    const url = `https://invitation.test/api/rsvp/${code}`;
+    const params = { params:{ code } };
+    const request = (path, method, data, origin = 'https://invitation.test') => new Request(url + path,{
+      method, headers:{ 'Content-Type':'application/json', origin }, body:JSON.stringify(data)
+    });
+    const details = { name:'Anna Bianchi', attending:true, adults:2, children:1, notes:'Arriveremo insieme' };
+    const settings = { enabled:true, deadline:'', invited:50 };
+    const first = 'a'.repeat(48);
+    const second = 'b'.repeat(48);
+    const save = (key,answer) => guest.POST(request('','POST',{ action:'save',key,answer }),params);
+    const lookup = (key) => guest.POST(request('','POST',{ action:'load',key }),params);
+    const update = (configuration) => organizer.PUT(request('/organizer','PUT',configuration),params);
+
+    assert.equal((await save(first,details)).status,409);
+    shareSession = undefined;
+    assert.equal((await organizer.GET(new Request(url),params)).status,401);
+    shareSession = { ok:true, value:{ sub:'organizer-b' } };
+    assert.equal((await update({ settings })).status,404);
+    shareSession.value.sub = 'organizer-a';
+    assert.equal((await organizer.GET(new Request(url),{ params:{ code:legacy } })).status,404);
+    assert.equal((await update({ settings })).status,200);
+
+    const attempts = await Promise.all([save(first,details),save(second,{...details,name:'Mario Verdi'})]);
+    assert.deepEqual(attempts.map(result => result.status),[200,200]);
+    assert.equal((await lookup('c'.repeat(48))).status,404);
+    assert.equal((await lookup(first)).headers.get('cache-control'),'no-store');
+    assert.equal((await (await lookup(first)).json()).answer.name,'Anna Bianchi');
+    assert.equal((await save(first,{...details,attending:false})).status,200);
+    const panel = await (await organizer.GET(new Request(url),params)).json();
+    assert.equal(panel.answers.length,2);
+    assert.equal(panel.answers.find(answer => answer.name === 'Anna Bianchi').adults,0);
+    assert.equal(panel.answers.find(answer => answer.name === 'Mario Verdi').children,1);
+    assert.equal(panel.settings.invited,50);
+    assert.equal(JSON.stringify(panel).includes(first),false);
+    assert.equal(JSON.stringify(await getPublishedInvitation(code)).includes('organizer-a'),false);
+    assert.equal((await guest.POST(request('','POST',{action:'save',key:first,answer:details},'https://cross-origin.test'),params)).status,422);
+    assert.equal((await update({settings:{...settings,deadline:'2000-01-01'}})).status,200);
+    assert.equal((await save(first,details)).status,409);
+    assert.equal((await update({settings:{...settings,enabled:false},erase:true})).status,200);
+    assert.deepEqual((await (await organizer.GET(new Request(url),params)).json()).answers,[]);
+  } finally {
+    if (prior === undefined) delete process.env.BLOB_READ_WRITE_TOKEN;
+    else process.env.BLOB_READ_WRITE_TOKEN = prior;
+  }
+});
+
+test('RSVP respects the end of day in Rome and neutralizes spreadsheet formulas', () => {
+  const { acceptsResponses, rsvpCsv } = load('lib/rsvp-values');
+  const settings = {enabled:true,deadline:'2026-07-12'};
+  assert.equal(acceptsResponses(settings,new Date('2026-07-12T21:59:59Z')),true);
+  assert.equal(acceptsResponses(settings,new Date('2026-07-12T22:00:00Z')),false);
+  assert.match(rsvpCsv([{name:'=2+2',attending:true,adults:1,children:0,notes:' Ciao, "ci sarò"'}]),/"'=2\+2"/);
 });

@@ -52,6 +52,7 @@ import { prepareInvitationPhoto } from "@/lib/prepare-invitation-photo";
 import { cleanSealMonogram, invitationStatus, normalizeInvitation } from "@/lib/invitation-utils";
 import { BirthdayConfigurator } from "@/components/BirthdayConfigurator";
 import { InvitationOpening } from "@/components/InvitationOpening";
+import { OrganizerRsvp } from "@/components/OrganizerRsvp";
 import { TemplateStage } from "@/components/TemplateStage";
 
 import { getInvitationFont, invitationFonts } from "@/lib/invitation-fonts";
@@ -63,6 +64,7 @@ const FILE_LIMITS = {
   images: 8 * 1024 * 1024,
   logo: 1024 * 1024,
   themeArtwork: 8 * 1024 * 1024,
+  themeCharacter: 8 * 1024 * 1024,
   themeBadge: 8 * 1024 * 1024,
   video: maxMediaBytes,
   music: maxMediaBytes
@@ -200,7 +202,7 @@ export function StudioApp() {
       event.target.value = "";
       return;
     }
-    const themeFile = key === "themeArtwork" || key === "themeBadge";
+    const themeFile = key === "themeArtwork" || key === "themeBadge" || key === "themeCharacter";
     if (themeFile && (active.eventType !== "compleanno" || active.themeRights !== "confirmed")) {
       event.target.value = "";
       setNotice("Conferma i diritti di utilizzo prima di caricare l’immagine.");
@@ -241,7 +243,7 @@ export function StudioApp() {
       const candidate = { ...active, ...patch };
       if (!validateSharedMedia({
         images: candidate.images, logo: candidate.logo, video: candidate.video,
-        music: features.music ? candidate.music : undefined, themeArtwork: candidate.eventType === "compleanno" ? candidate.themeArtwork : undefined, themeBadge: candidate.eventType === "compleanno" ? candidate.themeBadge : undefined
+        music: features.music ? candidate.music : undefined, themeArtwork: candidate.eventType === "compleanno" ? candidate.themeArtwork : undefined, themeBadge: candidate.eventType === "compleanno" ? candidate.themeBadge : undefined, themeCharacter: candidate.eventType === "compleanno" ? candidate.themeCharacter : undefined
       }, features.music, candidate.eventType === "compleanno" && candidate.themeRights === "confirmed")) {
         setNotice("I media condivisi possono occupare fino a 2,7 MB in totale. Usa un formato supportato e riduci le dimensioni.");
         return;
@@ -286,7 +288,7 @@ export function StudioApp() {
               payload, plan: publicPlan,
               media: { images: invitation.images, logo: invitation.logo, video: invitation.video,
                 music: features.music ? invitation.music : undefined, themeArtwork: publicPlan === "premium" ? invitation.themeArtwork : undefined,
-                themeBadge: publicPlan === "premium" ? invitation.themeBadge : undefined }
+                themeBadge: publicPlan === "premium" ? invitation.themeBadge : undefined, themeCharacter: publicPlan === "premium" ? invitation.themeCharacter : undefined }
             })
           });
           if (!response.ok) throw new Error("Link breve non disponibile");
@@ -565,6 +567,7 @@ export function StudioApp() {
         </aside>
 
         <section className="space-y-4">
+          <OrganizerRsvp key={active.id} code={active.publishedLink?.code} />
           {plan === "premium" && active.eventType === "compleanno" && <BirthdayConfigurator invitation={active} update={update} readMedia={(event, slot) => readFiles(event, slot)} />}
           <Panel title="Personalizzazione contenuti" icon={<FileText size={17} />}>
             <div className="grid gap-3 sm:grid-cols-2">

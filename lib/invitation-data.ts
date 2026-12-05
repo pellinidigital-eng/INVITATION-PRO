@@ -85,7 +85,7 @@ export type Invitation = {
   birthdayVariant?: import("./birthday-variants").BirthdayVariantId;
   themeRights?: "confirmed";
   themeArtwork?: string;
-  themeBadge?: string;
+  themeBadge?: string; themeCharacter?: string;
   birthdayTheme?: import("./birthday-themes").BirthdayThemeId;
   footballPalette?: import("./birthday-themes").FootballPalette;
   birthdayAge?: string;

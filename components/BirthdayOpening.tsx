@@ -77,7 +77,11 @@ export function BirthdayOpening({ invitation, compact, opening, duration, onStar
     data-bday-background={theme.background} data-bday-burst={theme.burst}
     style={{"--bday-art":`url("${theme.image ?? birthdayArt(theme)}")`, "--bday-primary":theme.primary, "--bday-secondary":theme.secondary,
       "--bday-paper":theme.paper, "--bday-ink":theme.ink, "--bday-duration":`${duration}ms`, "--bday-font":font.family} as CSSProperties}>
-    <div className="bday-opening__copy"><span>{theme.label}</span><p>{theme.caption}</p></div>
+    <div className="bday-opening__copy"><span>{theme.label}</span></div>
+    <div className="bday-character-layer" aria-hidden="true">
+      {theme.badge && <img className="bday-character bday-character--left" src={theme.badge} alt="" />}
+      {theme.character && <img className="bday-character bday-character--right" src={theme.character} alt="" />}
+    </div>
     <div className="bday-opening__stage">
       <BirthdayBalloons invitation={invitation} onPop={opening ? undefined : pop} />
       {opening && <div className="bday-burst" aria-hidden="true">

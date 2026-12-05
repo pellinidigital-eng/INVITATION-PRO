@@ -20,7 +20,7 @@ export function saveInvitation(invitation: Invitation) {
   try {
     window.localStorage.setItem(KEY, JSON.stringify(next));
   } catch {
-    const lightNext = next.map((item) => ({ ...item, images: [], logo: undefined, video: undefined, music: undefined, themeArtwork: undefined, themeBadge: undefined }));
+    const lightNext = next.map((item) => ({ ...item, images: [], logo: undefined, video: undefined, music: undefined, themeArtwork: undefined, themeBadge: undefined, themeCharacter: undefined }));
     window.localStorage.setItem(KEY, JSON.stringify(lightNext));
     rememberDeletedSlug(invitation.slug, false);
     return lightNext;

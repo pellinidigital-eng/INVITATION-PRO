@@ -6,6 +6,8 @@ import { CalendarPlus, Expand, MapPin, MessageCircle, QrCode } from "lucide-reac
 import { calendarFile, eventTiming, eventTimeZone, safeDate, safeTime } from "@/lib/event-time";
 import { guestDesign, guestHeadlineFont } from "@/lib/guest-design";
 import { birthdayArt, resolveBirthday } from "@/lib/birthday-themes";
+import { GuestRsvp } from "@/components/GuestRsvp";
+import type { RsvpSettings } from "@/lib/rsvp-values";
 import { cleanWhatsApp } from "@/lib/invitation-utils";
 import { buildInviteCopy } from "@/lib/copy-engine";
 import { additionalTemplates, Invitation, palettes, planFeatures, ProductPlan, templates } from "@/lib/invitation-data";
@@ -18,13 +20,14 @@ type Props = {
   plan?: ProductPlan;
   onCoverClick?: () => void;
   children?: ReactNode;
+  rsvp?: { code:string; settings:RsvpSettings };
 };
 
 const dateFormat = new Intl.DateTimeFormat("it-IT", {
   weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: eventTimeZone
 });
 
-export function TemplateStage({ invitation, compact = false, capture = false, plan = "premium", showQr = false, onCoverClick, children }: Props) {
+export function TemplateStage({ invitation, compact = false, capture = false, plan = "premium", showQr = false, onCoverClick, children, rsvp }: Props) {
   const reducedMotion = useReducedMotion();
   const [mapOpen, setMapOpen] = useState(false);
   const palette = palettes[invitation.palette as keyof typeof palettes] ?? palettes.champagne;
@@ -82,6 +85,7 @@ export function TemplateStage({ invitation, compact = false, capture = false, pl
       data-bday-separator={birthday?.separator} data-event-motif={design.motif} data-template={template.id} data-template-align={extra?.align ?? "center"}>
       <header className="guest-front">
         <div className="guest-front__copy">
+          {birthday?.character && <img src={birthday.character} alt="" className="bday-guest-badge" /> }
           {birthday?.badge && <img src={birthday.badge} alt="" className="bday-guest-badge" /> }
           {invitation.logo && <img src={invitation.logo} alt="Logo dell’evento" className="guest-logo" />}
           <Ornament mark={ornament} />
@@ -137,9 +141,10 @@ export function TemplateStage({ invitation, compact = false, capture = false, pl
 
       {children}
 
+      {!compact && rsvp && <GuestRsvp {...rsvp} whatsappUrl={whatsapp ? `https://wa.me/${whatsapp}?text=${encodeURIComponent(copy.whatsapp)}` : undefined} />}
       {!compact && <motion.footer className="guest-section guest-farewell" {...reveal}>
         <Ornament mark={ornament} />
-        {whatsapp && <a className="guest-action guest-action--rsvp" href={`https://wa.me/${whatsapp}?text=${encodeURIComponent(copy.whatsapp)}`} target="_blank" rel="noreferrer"><MessageCircle size={16} aria-hidden="true" /> Conferma la presenza</a>}
+        {whatsapp && !rsvp && <a className="guest-action guest-action--rsvp" href={`https://wa.me/${whatsapp}?text=${encodeURIComponent(copy.whatsapp)}`} target="_blank" rel="noreferrer"><MessageCircle size={16} aria-hidden="true" /> Conferma la presenza</a>}
         <p>{birthday?.farewell ?? design.farewell}</p>
         {invitation.names && <p className="guest-signature guest-farewell__name">{invitation.names}</p>}
         {showQr && <a className="guest-action" href="#qr-section"><QrCode size={15} aria-hidden="true" /> QR automatico</a>}

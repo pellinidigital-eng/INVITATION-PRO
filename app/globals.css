@@ -508,3 +508,88 @@ button.bday-balloon:focus-visible {outline:3px solid var(--bday-ink);outline-off
 [data-bday-mood="stadium"] .bday-burst i { border-radius:0; transform-origin:30% 50%; }
 [data-bday-mood="storm"] .bday-burst::before { background:radial-gradient(ellipse,#d8e8ff,transparent 49%); }
 [data-bday-mood="tide"] .bday-burst::before { background:radial-gradient(ellipse,#cff8f9,transparent 48%); }
+
+.bday-character-layer { position:absolute; inset:0; pointer-events:none; z-index:0; overflow:hidden; }
+.bday-character {
+  position:absolute; bottom:16%; width:32%; height:58%; object-fit:contain; object-position:bottom;
+  filter:drop-shadow(0 .35rem .7rem #10101bc4) drop-shadow(0 0 .45rem var(--bday-secondary));
+}
+.bday-character--left { left:0; }
+.bday-character--right { right:0; }
+.bday-opening__stage { z-index:1; }
+.guest-paper[data-birthday-theme] {
+  --guest-line:color-mix(in srgb,var(--guest-accent) 42%,transparent);
+  background:var(--guest-paper);
+  border-inline:0;
+  box-shadow:0 1.15rem 3.25rem #14132124;
+}
+.guest-paper[data-birthday-theme]::before,.guest-paper[data-birthday-theme]::after { display:none; }
+.guest-paper[data-birthday-theme] .guest-section { border-top:1px solid var(--guest-line); }
+.guest-paper[data-birthday-theme] .guest-front {
+  background:linear-gradient(180deg,var(--guest-soft),color-mix(in srgb,var(--guest-paper) 86%,var(--guest-accent-secondary)));
+}
+.guest-paper[data-birthday-theme] .guest-action {
+  min-height:44px; padding:.55rem .85rem; border:1px solid currentColor; text-decoration:none;
+}
+.guest-paper[data-birthday-theme="supereroi"] .guest-front,
+.guest-paper[data-birthday-theme="calcio"] .guest-farewell {
+  background:#101628;
+  color:#fff9ed;
+}
+.guest-paper[data-birthday-theme="supereroi"] .guest-front::before {
+  background:linear-gradient(112deg,transparent 42%,var(--guest-accent) 44%,transparent 50%),
+    radial-gradient(ellipse at 70% 45%,var(--guest-accent) 0%,transparent 58%);
+  opacity:.46;
+}
+.guest-paper[data-birthday-theme="supereroi"] .guest-front__copy { background:#101628; }
+.guest-paper[data-birthday-theme="supereroi"] :is(.guest-kicker,.guest-details dt,.guest-section h2) { letter-spacing:.13em; text-transform:uppercase; }
+.guest-paper[data-birthday-theme="supereroi"] .guest-action { border-radius:.18rem; }
+.guest-paper[data-birthday-theme="principesse"] {
+  background:radial-gradient(ellipse at 30% 0%,var(--guest-soft),transparent 40%),
+    linear-gradient(190deg,var(--guest-paper),color-mix(in srgb,var(--guest-paper) 86%,var(--guest-accent-secondary)));
+}
+.guest-paper[data-birthday-theme="principesse"] .guest-action { border-radius:1.75rem; }
+.guest-paper[data-birthday-theme="principesse"] .guest-section h2 { font-family:var(--guest-signature); font-size:clamp(1.7rem,6vw,2.4rem); }
+.guest-paper[data-birthday-theme="calcio"] .guest-countdown dl {
+  background:
+    radial-gradient(circle,#fff2 1px,transparent 1.6px) 0 0/6px 6px,
+    #101628;
+  color:#fff9ed;
+  border:.2rem solid var(--guest-accent);
+  padding:.8rem clamp(.25rem,2vw,.9rem);
+  border-radius:.55rem;
+}
+.guest-paper[data-birthday-theme="calcio"] .guest-countdown dd {
+  font-family:ui-monospace,Menlo,Consolas,monospace;
+  color:color-mix(in srgb,var(--guest-accent-secondary) 46%,#fff);
+  text-shadow:0 0 .72rem var(--guest-accent);
+}
+.guest-paper[data-birthday-theme="calcio"] .guest-countdown dt { color:#fff9ed; }
+.guest-rsvp { text-align:center; }
+.rsvp-fields,.rsvp-code { display:grid; gap:.65rem; width:min(100%,31rem); margin:.85rem auto; text-align:left; }
+.rsvp-fields label,.rsvp-code label { display:grid; gap:.2rem; }
+.rsvp-fields :is(input:not([type="checkbox"]),select,textarea),.rsvp-code input {
+  width:100%; min-width:0; min-height:44px; padding:.5rem;
+  color:#191825; background:#fff; border:1px solid #625c6b; border-radius:.4rem;
+}
+.rsvp-fields label:has(input[type="checkbox"]) { display:flex; align-items:center; gap:.65rem; min-height:44px; }
+.rsvp-counts { display:grid; gap:.65rem; grid-template-columns:repeat(2,minmax(0,1fr)); }
+.guest-rsvp > p { margin-block:.45rem; }
+.rsvp-code summary { cursor:pointer; padding-block:.45rem; }
+.guest-paper[data-birthday-theme="supereroi"] :is(.guest-countdown dl,.guest-rsvp) {
+  background:linear-gradient(112deg,#101628 45%,color-mix(in srgb,#101628 82%,var(--guest-accent)));
+  color:#fff9ed;
+}
+.guest-paper[data-birthday-theme="supereroi"] .guest-countdown dt { color:#fff9ed; }
+.guest-paper[data-birthday-theme="supereroi"] .guest-rsvp .guest-action,
+.guest-paper[data-birthday-theme="calcio"] .guest-farewell .guest-action { color:#fff9ed; background:#101628; }
+.guest-paper[data-birthday-theme="principesse"] .guest-rsvp {
+  background:radial-gradient(ellipse at 50% 25%,var(--guest-paper) 35%,transparent 86%),
+    color-mix(in srgb,var(--guest-paper) 86%,var(--guest-accent-secondary));
+}
+.guest-paper[data-birthday-theme="principesse"] .guest-countdown dd { font-family:var(--guest-signature); }
+.guest-paper[data-birthday-theme="calcio"] :is(.guest-kicker,.guest-rsvp h2) {
+  font-family:ui-monospace,Menlo,Consolas,monospace;
+  letter-spacing:.11em;
+  text-transform:uppercase;
+}

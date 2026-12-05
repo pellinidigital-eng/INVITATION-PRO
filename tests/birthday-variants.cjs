@@ -7,14 +7,12 @@ const origin = process.env.INVITATION_TEST_URL || 'http://127.0.0.1:3322';
 const engine = process.env.INVITATION_BROWSER || 'chromium';
 const screenshots = process.env.BIRTHDAY_VARIANT_SCREENSHOTS;
 const variants = [
-  'cremisi', 'smeraldo', 'tuono', 'aviazione', 'mezzanotte', 'biblioteca', 'fondale', 'aurora',
+  'squadra', 'ragnatela', 'pantera', 'cremisi', 'smeraldo', 'tuono', 'aviazione', 'corte', 'sorelle', 'mezzanotte', 'biblioteca', 'fondale', 'aurora',
   'lanterne', 'ghiaccio', 'inverno', 'bianconera', 'nerazzurra', 'rossonera', 'azzurra', 'giallorossa'
 ];
-const venues = [
-  'variante-cremisi', 'variante-smeraldo', 'variante-tuono', 'variante-aviazione', 'variante-mezzanotte',
-  'variante-biblioteca', 'variante-fondale', 'variante-aurora', 'variante-lanterne', 'variante-ghiaccio',
-  'variante-inverno', 'calcio-juventus', 'calcio-inter', 'calcio-milan', 'calcio-napoli', 'calcio-roma'
-];
+const clubs = { bianconera:"juventus", nerazzurra:"inter", rossonera:"milan", azzurra:"napoli", giallorossa:"roma" };
+const artworks = { squadra:"cremisi", ragnatela:"aviazione", pantera:"tuono", corte:"mezzanotte", sorelle:"ghiaccio" };
+const venues = variants.map(variant => clubs[variant] ? `calcio-${clubs[variant]}` : `variante-${variant}`);
 
 async function run() {
   const browser = engine === 'webkit' ? await webkit.launch() :
@@ -34,7 +32,7 @@ async function run() {
     if (screenshots) await page.screenshot({path:join(screenshots,'catalogo.png'), fullPage:true});
 
     for (const [index, variant] of variants.entries()) {
-      const expected = `/demo/birthday-variant-${variant}.webp`;
+      const expected = `/demo/birthday-variant-${artworks[variant] ?? variant}.webp`;
       const path = links[index];
       const picture = await page.request.get(origin + expected);
       assert.equal(picture.headers()['content-type'], 'image/webp');
@@ -60,6 +58,7 @@ async function run() {
       if (screenshots) await page.screenshot({path:join(screenshots,`apertura-${variant}.png`)});
       await opening.getByRole('button',{name:/Fai scoppiare il palloncino/}).first().tap();
       await page.getByRole('heading',{name:'Sofia',exact:true}).waitFor();
+      assert.equal(await page.locator('.guest-description').count(),0);
       const art = page.locator('.bday-cover-art');
       assert.equal(await art.getAttribute('src'), expected);
       await art.evaluate(async (image) => {
@@ -80,6 +79,16 @@ async function run() {
     assert.deepEqual(await stadium.locator('.bday-balloon--digit').allTextContents(), ['2','8']);
     assert.equal(await stadium.locator('.bday-balloon--side:visible').count(), 2);
     console.log(`PASS ${engine}: explicit mixed mode retains additional interactive-scene decorations`);
+
+    const desktop = await browser.newPage({ viewport:{ width:1280, height:840 }, reducedMotion:"reduce" });
+    for (const path of links) {
+      assert.equal((await desktop.goto(origin + path)).status(),200,path);
+      const stage = desktop.locator('.bday-opening');
+      await stage.getByRole('button',{name:/Fai scoppiare il palloncino/}).first().click();
+      await desktop.getByRole('heading',{name:'Sofia',exact:true}).waitFor();
+      assert.ok(await desktop.evaluate(() => document.documentElement.scrollWidth <= innerWidth),path);
+    }
+    console.log(`PASS ${engine}: all ${links.length} desktop openings and invitation layouts`);
   } finally { await browser.close(); }
 }
 

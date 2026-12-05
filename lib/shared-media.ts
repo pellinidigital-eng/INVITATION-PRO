@@ -1,7 +1,7 @@
 export const maxShareBytes = 3_800_000;
 export const maxMediaBytes = 2_700_000;
 
-export type SharedMediaInput = { images?: string[]; logo?: string; video?: string; music?: string; themeArtwork?: string; themeBadge?: string };
+export type SharedMediaInput = { images?: string[]; logo?: string; video?: string; music?: string; themeArtwork?: string; themeBadge?: string; themeCharacter?: string };
 type MediaKind = "image" | "audio" | "video";
 
 const formats: Record<string, { kind: MediaKind; signature: (data: Uint8Array) => boolean }> = {
@@ -38,11 +38,11 @@ export function validateSharedMedia(input: unknown, includeMusic: boolean, inclu
   if (input === undefined) return {};
   if (!input || typeof input !== "object" || Array.isArray(input)) return null;
   const values = input as Record<string, unknown>;
-  if (Object.keys(values).some((key) => !["images", "logo", "video", "music", "themeArtwork", "themeBadge"].includes(key))) return null;
+  if (Object.keys(values).some((key) => !["images", "logo", "video", "music", "themeArtwork", "themeBadge", "themeCharacter"].includes(key))) return null;
   const images = values.images ?? [];
   if (!Array.isArray(images) || images.length > 6) return null;
   if (!includeMusic && values.music !== undefined) return null;
-  if (!includeTheme && (values.themeArtwork !== undefined || values.themeBadge !== undefined)) return null;
+  if (!includeTheme && (values.themeArtwork !== undefined || values.themeBadge !== undefined || values.themeCharacter !== undefined)) return null;
 
   const media: Record<string, string> = {};
   let total = 0;
@@ -52,7 +52,8 @@ export function validateSharedMedia(input: unknown, includeMusic: boolean, inclu
     ["video", values.video, "video"],
     ["music", values.music, "audio"],
     ["theme-art", values.themeArtwork, "image"],
-    ["theme-badge", values.themeBadge, "image"]
+    ["theme-badge", values.themeBadge, "image"],
+    ["theme-character", values.themeCharacter, "image"]
   ] as const;
   for (const [key, value, kind] of entries) {
     if (value === undefined) continue;
@@ -66,7 +67,7 @@ export function validateSharedMedia(input: unknown, includeMusic: boolean, inclu
 }
 
 export function sharedMediaKind(key: string) {
-  if (/^image-[0-5]$/.test(key) || key === "logo" || key === "theme-art" || key === "theme-badge") return "image";
+  if (/^image-[0-5]$/.test(key) || key === "logo" || key === "theme-art" || key === "theme-badge" || key === "theme-character") return "image";
   if (key === "video") return "video";
   if (key === "music") return "audio";
   return null;

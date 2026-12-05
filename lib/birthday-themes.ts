@@ -77,6 +77,7 @@ export function normalizeBirthday(invitation: Invitation): Partial<Invitation> {
     themeRights: invitation.eventType === "compleanno" && invitation.themeRights === "confirmed" ? "confirmed" : undefined,
     themeArtwork: invitation.eventType === "compleanno" && invitation.themeRights === "confirmed" ? invitation.themeArtwork : undefined,
     themeBadge: invitation.eventType === "compleanno" && invitation.themeRights === "confirmed" ? invitation.themeBadge : undefined,
+    themeCharacter: invitation.eventType === "compleanno" && invitation.themeRights === "confirmed" ? invitation.themeCharacter : undefined,
     footballPalette: choice(invitation.footballPalette, footballPalettes),
     birthdayAge: birthdayAge(invitation.birthdayAge), balloonNumber: birthdayAge(invitation.balloonNumber),
     balloonMode: choice(invitation.balloonMode, balloonModes), balloonMaterial: choice(invitation.balloonMaterial, balloonMaterials),
@@ -90,7 +91,7 @@ export function normalizeBirthday(invitation: Invitation): Partial<Invitation> {
 }
 
 function themeVisual(value: string | undefined) {
-  return value && (/^\/media\/[A-Za-z0-9_-]{16}\/theme-(art|badge)$/.test(value) || /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(value)) ? value : undefined;
+  return value && (/^\/media\/[A-Za-z0-9_-]{16}\/theme-(art|badge|character)$/.test(value) || /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(value)) ? value : undefined;
 }
 
 export function resolveBirthday(invitation: Partial<Invitation>) {
@@ -103,6 +104,7 @@ export function resolveBirthday(invitation: Partial<Invitation>) {
   return {
     ...base, mood: variant?.mood, image: invitation.themeRights === "confirmed" ? themeVisual(invitation.themeArtwork) : undefined,
     badge: invitation.themeRights === "confirmed" ? themeVisual(invitation.themeBadge) : undefined,
+    character: invitation.themeRights === "confirmed" ? themeVisual(invitation.themeCharacter) : undefined,
     paper: colours?.paper ?? base.paper, ink: colours?.ink ?? base.ink,
     primary: color(invitation.birthdayPrimary) ?? colours?.primary ?? base.primary,
     secondary: color(invitation.birthdaySecondary) ?? colours?.secondary ?? base.secondary,
